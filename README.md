@@ -27,7 +27,7 @@ Type expressions directly in search or start with `=`:
 
 ### Option 1: Install via `kite` CLI or In-App Marketplace (Recommended)
 
-Catalog plugins install into `~/.local/share/kite/plugins/<id>/`. You can also browse, install, update, and toggle plugins directly inside `kite-shell` by launching **`Plugin marketplace`**.
+`catalogue.json` uses schema v2 pointer entries and resolves metadata and versions directly from each plugin's `plugin.json`. Catalog plugins install into `~/.local/share/kite/plugins/<id>/` (with compiled `go`/`rust`/`zig` plugins built into `~/.local/share/kite/bin/<id>`). You can also browse, install, update, and toggle plugins directly inside `kite-shell` by launching **`Plugin marketplace`**.
 
 From a terminal:
 
@@ -42,8 +42,9 @@ kite catalog search gopass
 # 3. Inspect metadata and dependencies before installing
 kite plugin info gopass
 
-# 4. Install a plugin (add --install-deps to resolve CLI/pip dependencies)
+# 4. Install from catalog (or directly via GitHub monorepo sparse subpath)
 kite plugin install calculator --install-deps
+kite plugin install gh:Kabil777/kite_plugins#plugins/calculator
 ```
 
 ### Option 2: Manual Symlink (Local Checkout / Development)
@@ -71,8 +72,8 @@ To disable a plugin without removing it, set `enabled: false` under `plugins.<id
 | `kite plugin list` | List installed/linked plugins, origin, and enabled status |
 | `kite plugin info <id>` | Show metadata, effective config, and dependency status |
 | `kite plugin config <id>` | Print a plugin's default `config.yaml` |
-| `kite plugin install <id> [--install-deps \| --no-deps] [-y]` | Install from catalog and optionally install missing deps |
-| `kite plugin update [id] [--install-deps \| --no-deps] [-y]` | Update catalog-installed plugins (skips symlinks) |
+| `kite plugin install <id\|git-url\|gh:owner/repo\|path> [--build] [--install-deps \| --no-deps] [-y]` | Install from catalog, Git `#subpath`, or local checkout (compiles source plugins) |
+| `kite plugin update [id] [--build] [--install-deps \| --no-deps] [-y]` | Update installed plugins by comparing `plugin.json` versions (skips symlinks) |
 | `kite plugin deps <id> [--install] [-y]` | Check or install CLI/Python dependencies |
 | `kite plugin uninstall <id>` | Remove an installed plugin |
 
@@ -114,9 +115,10 @@ python3 plugins/hyprland-wallpapers/test/check_wallpapers.py
 
 Place each plugin under `plugins/<id>/` with:
 
-- `plugin.json` — manifest (`id`, `name`, `api_version`, `entrypoint`, `role`, etc.)
-- `__init__.py` — Python plugin handlers (`search(query, host)` / `handle_event(event, host)` via `plugin_api`), or custom `"entrypoint"` executable speaking NDJSON
+- `plugin.json` — manifest (`id`, `name`, `version`, `api_version`, optional `sdk` / `entrypoint`, `role`, etc.; compiled `go`/`rust`/`zig` SDK plugins omit `entrypoint` and build to `~/.local/share/kite/bin/<id>`)
+- `__init__.py` — Python plugin handlers (`search(query, host)` / `handle_event(event, host)` via `plugin_api`), or source/executable speaking KITE API v2 NDJSON (e.g. Go, Rust, Zig, Node, Ruby via `kite sdk`)
 - `config.yaml` — default `enabled` and `config` schema
 - `README.md` and `HOWTO.md` — setup and usage documentation
+- `test/` — self-contained plugin tests (`check_<id>.py`)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for packaging guidelines or [report an issue](https://github.com/Kabil777/kite_plugins/issues).
