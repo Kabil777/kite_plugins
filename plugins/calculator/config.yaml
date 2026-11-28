@@ -1,0 +1,6 @@
+enabled: true
+config:
+  base_currency: USD
+  currency_cache_hours: 6
+  css_base_px: 16
+  enable_live_rates: true

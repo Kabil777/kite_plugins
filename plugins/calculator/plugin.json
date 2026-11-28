@@ -1,0 +1,53 @@
+{
+  "id": "calculator",
+  "name": "Calculator",
+  "version": "0.1.0",
+  "description": "Raycast-style natural-language math, percentages, live currencies, units, time zones, and colors.",
+  "author": "Kabil777",
+  "requires": ["python3"],
+  "api_version": 2,
+  "entrypoint": ["python3", "-m", "plugin_api"],
+  "entry": "__init__.py",
+  "glyph": "\uf1ec",
+  "configuration": [
+    {
+      "key": "base_currency",
+      "label": "Default base currency",
+      "type": "choice",
+      "default": "USD",
+      "options": ["USD", "EUR", "GBP", "INR", "JPY", "CAD", "AUD", "CHF"],
+      "group": "Currency",
+      "help": "Default currency used as reference when converting."
+    },
+    {
+      "key": "currency_cache_hours",
+      "label": "Rate cache lifetime (hours)",
+      "type": "number",
+      "default": 6,
+      "integer": true,
+      "min": 0,
+      "max": 168,
+      "group": "Currency",
+      "help": "How long fetched exchange rates remain cached before background refresh."
+    },
+    {
+      "key": "enable_live_rates",
+      "label": "Fetch live exchange rates",
+      "type": "boolean",
+      "default": true,
+      "group": "Currency",
+      "help": "When disabled, only cached or built-in offline rates are used."
+    },
+    {
+      "key": "css_base_px",
+      "label": "Root CSS pixel size (px)",
+      "type": "number",
+      "default": 16,
+      "integer": true,
+      "min": 8,
+      "max": 64,
+      "group": "Units",
+      "help": "Default root font size for rem/em <-> px conversions."
+    }
+  ]
+}
