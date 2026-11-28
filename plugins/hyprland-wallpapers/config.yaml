@@ -1,0 +1,22 @@
+enabled: true
+config:
+  directories: []
+  resize: null
+  fill_color: null
+  filter: null
+  crop_gravity: null
+  transition_type: null
+  transition_duration: null
+  transition_fps: null
+  transition_step: null
+  transition_angle: null
+  position: null
+  invert_y: null
+  position_x: null
+  position_y: null
+  bezier_x1: null
+  bezier_y1: null
+  bezier_x2: null
+  bezier_y2: null
+  wave_width: null
+  wave_height: null

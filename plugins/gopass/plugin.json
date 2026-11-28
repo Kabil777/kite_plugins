@@ -1,8 +1,23 @@
 {
   "id": "gopass",
   "name": "Passwords",
+  "version": "0.1.0",
+  "description": "Browse an existing gopass store, copy/create entries, and manually sync.",
+  "author": "Kabil777",
+  "requires": ["python3", "gopass", "wl-copy"],
   "api_version": 2,
+  "entrypoint": ["python3", "-m", "plugin_api"],
   "entry": "__init__.py",
   "glyph": "\uf084",
-  "configuration": [{"key":"store","label":"Gopass mount alias (optional)","type":"text","default":"","placeholder":"Blank uses all mounted stores"}]
+  "configuration": [
+    {
+      "key": "store",
+      "label": "Mount alias",
+      "type": "text",
+      "default": "",
+      "group": "Password Store",
+      "placeholder": "All stores (leave blank)",
+      "help": "Specific mounted store to search. Leave blank to search all mounted password stores."
+    }
+  ]
 }

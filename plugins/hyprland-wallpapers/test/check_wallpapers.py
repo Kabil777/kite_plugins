@@ -1,5 +1,6 @@
-"""Wallpaper contracts, indexing and fake awww only. Native UI is checked by KITE's catalog test."""
+"""Wallpaper contracts, indexing and fake awww only."""
 import base64
+from dataclasses import asdict
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,12 @@ import sys
 import tempfile
 from unittest.mock import patch
 
-SOURCE = Path(__file__).resolve().parents[1] / 'plugins' / 'hyprland-wallpapers'
+SOURCE = Path(__file__).resolve().parents[1]
+REPO_ROOT = SOURCE.parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from plugin_api import Event, HostServices, load_plugin, validate_toast, validate_view
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==')
 
 
@@ -30,9 +36,7 @@ def main():
             path.mkdir(mode=0o700)
             env['XDG_' + name + ('_DIR' if name == 'RUNTIME' else '_HOME')] = str(path)
         with patch.dict(os.environ, env):
-            from main.plugin_api import Event, HostServices, _load_plugin, validate_view, validate_toast
-            from main.plugin_protocol import from_wire, to_wire
-            manifest, plugin = _load_plugin(SOURCE)
+            manifest, plugin = load_plugin(SOURCE)
             backend = sys.modules[plugin.__name__ + '.backend']
             assert manifest['configuration'][0]['type'] == 'directory_list'
             folder, nested = temp / 'images; not a shell', temp / 'images; not a shell' / 'nested'
@@ -58,12 +62,16 @@ def main():
             host = HostServices(config)
             view = plugin.search('', host)
             validate_view(view)
-            assert from_wire(json.loads(json.dumps(to_wire(view)))) == view
-            assert len(view.results) == 2 and view.catalog.layout == 'list_detail' and not view.nodes
-            assert not view.catalog.settings_keys and not view.catalog.option_keys
+            assert json.loads(json.dumps(asdict(view)))['title'] == 'Hyprland Wallpapers'
+            assert len(view.results) == 2 and view.catalog.layout == 'grid' and not view.nodes
             def configured(options):
                 return HostServices({'plugins': {'hyprland-wallpapers': {'config': {
                     **config['plugins']['hyprland-wallpapers']['config'], **options}}}})
+            carousel_view = plugin.search('', configured({'view_style': 'carousel'}))
+            validate_view(carousel_view)
+            assert carousel_view.catalog.layout == 'strip'
+            assert carousel_view.catalog.selection_style == 'zoom'
+            assert not hasattr(carousel_view.catalog, 'window_width')
             assert len(plugin.search('nested ocean', host).results) == 1
             row = next(row for row in view.results if row.title == first.name)
             assert row.preview.props['source'] == str(first) and not row.action.push
@@ -142,6 +150,21 @@ def main():
                 else:
                     raise AssertionError(value)
             assert backend.directories([str(temp / 'missing')])[1]
+        # Verify python3 -m plugin_api NDJSON event toggle_layout (regression guard for __main__ vs plugin_api View isinstance)
+        stdio_env = {**os.environ, 'KITE_PLUGIN_ID': 'hyprland-wallpapers', 'KITE_PLUGIN_DIR': str(SOURCE), 'PYTHONPATH': str(REPO_ROOT)}
+        proc = subprocess.Popen([sys.executable, '-m', 'plugin_api'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=stdio_env)
+        stdio_reqs = [
+            {'op': 'search', 'query': '', 'settings': {'directories': []}},
+            {'op': 'event', 'result_id': 'toggle_layout', 'value': 'toggle_layout', 'query': '', 'settings': {'directories': []}},
+            {'op': 'event', 'result_id': 'toggle_layout', 'value': 'toggle_layout', 'query': '', 'settings': {'directories': []}},
+        ]
+        stdio_out, stdio_err = proc.communicate('\n'.join(json.dumps(r) for r in stdio_reqs) + '\n', timeout=10)
+        assert proc.returncode == 0, stdio_err
+        stdio_lines = [json.loads(line) for line in stdio_out.splitlines() if line.strip()]
+        assert len(stdio_lines) == 3
+        assert stdio_lines[0]['catalog']['layout'] == 'grid'
+        assert stdio_lines[1]['type'] == 'view' and stdio_lines[1]['catalog']['layout'] == 'strip' and stdio_lines[1]['catalog']['selection_style'] == 'zoom'
+        assert stdio_lines[2]['type'] == 'view' and stdio_lines[2]['catalog']['layout'] == 'grid'
     print('Wallpaper: typed/legacy folders, passive preview DTOs, filters, all option argv, failures and stale/scope guards passed; fake awww only')
 
 
