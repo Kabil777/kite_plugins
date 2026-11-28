@@ -1,0 +1,9 @@
+{
+  "schema": 2,
+  "name": "official",
+  "plugins": {
+    "calculator": "./plugins/calculator",
+    "gopass": "./plugins/gopass",
+    "hyprland-wallpapers": "./plugins/hyprland-wallpapers"
+  }
+}

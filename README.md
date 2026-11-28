@@ -1,71 +1,122 @@
-# KITE plugin registry
+# KITE Plugins
 
-Find extra tools for [KITE](https://github.com/Kabil777/kite), the Linux launcher.
+Official plugins for `kite-shell` (the Wayland/Qt6 launcher) and compatible KITE hosts.
 
-This repository holds optional plugin source packages, their individual guides, and KITE's marketplace catalog. **Cloning this repository does not install or activate any plugin.** Password stores, private settings, credentials and installed runtime data do not belong here.
+**Cloning this repository does not install or enable any plugin automatically.** Install only the plugins you want via `kite` or by symlinking into `~/.config/kite/plugin/`, and keep personal settings and credential stores outside this repository.
 
-## Plugins
+## Available Plugins
 
-| Plugin | What it adds | Requirements | Install and use |
+| Plugin | ID | Type / Requires | Guide |
 | --- | --- | --- | --- |
-| **Passwords (Gopass)** · `gopass` | Browse an existing store, explicitly copy/create entries, and manually sync | Configured `gopass`, KITE, systemd user services and cgroup v2 | [Plugin README](plugins/gopass/README.md) · [User guide](plugins/gopass/HOWTO.md) |
-| **Hyprland Wallpapers** · `hyprland-wallpapers` | Search configured folders, preview images and apply to all displays | KITE tool-worker support, Hyprland/Wayland and a running `awww-daemon` | [Plugin README](plugins/hyprland-wallpapers/README.md) · [User guide](plugins/hyprland-wallpapers/HOWTO.md) |
+| **Calculator** | `calculator` | Search & math (`python3`, optional `sympy`) | [README](plugins/calculator/README.md) |
+| **Passwords (Gopass)** | `gopass` | Password store (`python3`, `gopass`, `wl-copy`) | [README](plugins/gopass/README.md) · [HOWTO](plugins/gopass/HOWTO.md) |
+| **Hyprland Wallpapers** | `hyprland-wallpapers` | Wallpaper browser (`python3`, `awww`) | [README](plugins/hyprland-wallpapers/README.md) · [HOWTO](plugins/hyprland-wallpapers/HOWTO.md) |
 
-Every directory under `plugins/` has its own README with setup, requirements and usage. These plugins are **not bundled with or installed by KITE's default installer**; follow a plugin's README only if you want it.
+## Quick Examples
 
-**Marketplace status:** `index.json` is currently empty. Source installation is available through each plugin's guide, but there are no published marketplace packages yet. Entries will be added only after a real release archive has been published and reviewed. Core protocol/search examples remain in [KITE's examples](https://github.com/Kabil777/kite/tree/main/examples).
+### Calculator
 
-## Add this registry to KITE
+Type expressions directly in search or start with `=`:
 
-Install KITE first using its [getting-started guide](https://github.com/Kabil777/kite#setup-with-uv).
+- **Math & percentages:** `25 * 4`, `19m + 47%`, `20% off $80`, `15% tip on $80`, `3.3 to nearest quarter`
+- **Currency & crypto:** `100 usd in gbp`, `5 btc in gbp`, `USD1K in EUR`, `8 dollars/hour in gbp`
+- **Units & dates:** `10ft in m`, `2 inches in px at 72 ppi`, `5:00 min/km in km/h`, `time in tokyo`, `35 days ago`
+- **Colors:** `contrast #fff on #000`, `lighten tomato by 20%`, `#8fb9ff as rgb`
 
-Then:
+## Installation & CLI Command Reference
 
-1. Open KITE and search for **Plugin marketplace**.
-2. Choose **Configure** from the dropdown at the top.
-3. Paste this catalog address and choose **Save source**:
+### Option 1: Install via `kite` CLI or In-App Marketplace (Recommended)
 
-   ```text
-   https://raw.githubusercontent.com/Kabil777/kite_plugins/main/index.json
-   ```
+Catalog plugins install into `~/.local/share/kite/plugins/<id>/`. You can also browse, install, update, and toggle plugins directly inside `kite-shell` by launching **`Plugin marketplace`**.
 
-4. Choose **Browse** to refresh the list. An empty list is expected while the catalog has no releases.
-5. When packages are available, select one, read its requirements and source, and approve installation only if you trust it.
-
-Prefer a terminal? Close KITE before changing its source:
+From a terminal:
 
 ```sh
-~/.local/bin/kite plugins source https://raw.githubusercontent.com/Kabil777/kite_plugins/main/index.json
-~/.local/bin/kite plugins search
+# 1. Refresh the local catalog index
+kite source refresh
+
+# 2. Browse or search available plugins
+kite catalog list
+kite catalog search gopass
+
+# 3. Inspect metadata and dependencies before installing
+kite plugin info gopass
+
+# 4. Install a plugin (add --install-deps to resolve CLI/pip dependencies)
+kite plugin install calculator --install-deps
 ```
 
-No GitHub account or SSH key is needed to browse this public catalog.
+### Option 2: Manual Symlink (Local Checkout / Development)
 
-## Install, allow and open are different steps
+Symlinked plugins in `~/.config/kite/plugin/<id>` take precedence over catalog installs in `~/.local/share/kite/plugins/<id>` and are skipped by `kite plugin update` so local changes are never overwritten.
 
-- **Install** downloads the exact reviewed archive and checks its SHA-256 checksum. It does not run the plugin.
-- **Allow in KITE** permits activation. A YAML `enabled: false` still takes precedence.
-- **Open** starts a tool plugin. A selected ranking plugin starts when root search needs it.
+```sh
+# 1. Clone the repository
+git clone https://github.com/Kabil777/kite_plugins.git "$HOME/Projects/kite_plugins"
 
-KITE does not install a plugin's system dependencies for you. Follow the package's guide. A checksum confirms which bytes you received; it does not make code safe. Plugins retain your user's file and network access.
+# 2. Link only the plugins you want to enable
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin"
+ln -sT "$HOME/Projects/kite_plugins/plugins/calculator" "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin/calculator"
+```
 
-## If something looks wrong
+To disable a plugin without removing it, set `enabled: false` under `plugins.<id>` in `~/.config/kite/config.yaml` or toggle it off in `Plugin marketplace`. To remove a catalog install, run `kite plugin uninstall <id>`; to remove a symlink, run `unlink "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin/<id>"`.
 
-- **Browse is empty:** that is currently normal; check the status above.
-- **A plugin is installed but unavailable:** open **Installed → Options**, check its requirements and **Allow in KITE**, then check for a YAML disable.
-- **The network is unavailable:** KITE may show a clearly labeled cached catalog. Installing still needs the release archive.
-- **Cleanup or ownership needs attention:** use KITE's **Check cleanup / recover** flow. Do not delete registry files or replace managed links to bypass the warning.
+### CLI Command Reference
 
-For everyday help, read the [KITE user guide](https://github.com/Kabil777/kite/blob/main/docs/howto.md).
+| Command | Description |
+| --- | --- |
+| `kite source refresh [name]` | Refresh cached catalog indexes |
+| `kite catalog list [--source <name>]` | List all catalog plugins and install status |
+| `kite catalog search <query>` | Search catalog plugins by keyword |
+| `kite plugin list` | List installed/linked plugins, origin, and enabled status |
+| `kite plugin info <id>` | Show metadata, effective config, and dependency status |
+| `kite plugin config <id>` | Print a plugin's default `config.yaml` |
+| `kite plugin install <id> [--install-deps \| --no-deps] [-y]` | Install from catalog and optionally install missing deps |
+| `kite plugin update [id] [--install-deps \| --no-deps] [-y]` | Update catalog-installed plugins (skips symlinks) |
+| `kite plugin deps <id> [--install] [-y]` | Check or install CLI/Python dependencies |
+| `kite plugin uninstall <id>` | Remove an installed plugin |
 
-## Publish a plugin
+## Configuration
 
-Start with [Contributing](CONTRIBUTING.md). It explains how to prepare a release, calculate its checksum and submit a catalog entry.
+Override plugin defaults in `~/.config/kite/config.yaml` using `plugins.<id>.enabled` and `plugins.<id>.config`. Inspect any plugin's default keys first with:
 
-For the exact fields and archive rules, see KITE's [catalog reference](https://github.com/Kabil777/kite/blob/main/catalog/README.md#schema-v1). For backend authors, see the [plugin protocol](https://github.com/Kabil777/kite/blob/main/docs/plugin-protocol.md).
+```sh
+kite plugin config hyprland-wallpapers
+```
 
-## Repositories
+Example overrides in `~/.config/kite/config.yaml`:
 
-- [KITE application, source and examples](https://github.com/Kabil777/kite)
-- [This registry's catalog](index.json)
-- [Report a registry problem](https://github.com/Kabil777/kite_plugins/issues)
+```yaml
+plugins:
+  calculator:
+    enabled: true
+    config:
+      base_currency: USD
+      enable_live_rates: true
+  hyprland-wallpapers:
+    enabled: true
+    config:
+      directories:
+        - ~/Pictures/Wallpapers
+```
+
+## Running Checks
+
+From the `kite_plugins` repository root:
+
+```sh
+python3 plugins/calculator/test/check_calculator.py
+python3 plugins/gopass/test/check_gopass.py
+python3 plugins/hyprland-wallpapers/test/check_wallpapers.py
+```
+
+## Contributing
+
+Place each plugin under `plugins/<id>/` with:
+
+- `plugin.json` — manifest (`id`, `name`, `api_version`, `entrypoint`, `role`, etc.)
+- `__init__.py` — Python plugin handlers (`search(query, host)` / `handle_event(event, host)` via `plugin_api`), or custom `"entrypoint"` executable speaking NDJSON
+- `config.yaml` — default `enabled` and `config` schema
+- `README.md` and `HOWTO.md` — setup and usage documentation
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for packaging guidelines or [report an issue](https://github.com/Kabil777/kite_plugins/issues).
