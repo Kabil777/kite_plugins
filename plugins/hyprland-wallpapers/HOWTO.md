@@ -1,81 +1,85 @@
-# Use Hyprland Wallpapers
+# Use Hyprland Wallpapers in KITE
 
-## Backend setup
+Browse local wallpaper folders in a grid or single-card carousel strip inside `kite-shell` and apply any image across your displays with [`awww`](https://codeberg.org/LGFae/awww). Selecting thumbnails never changes your desktop—only pressing `Enter` applies a wallpaper.
 
-Install [awww](https://codeberg.org/LGFae/awww) using your distribution's packages. If no default daemon is running, start it in a normal terminal **inside your Hyprland session**:
+---
 
-```sh
-awww-daemon &
-```
+## Setup
 
-Do not start a second copy. For `hyprland.conf` profiles, normal session autostart can use `exec-once = awww-daemon`; other configuration formats should use their existing startup mechanism. KITE never writes this configuration, starts/stops daemons or replaces competing wallpaper services. This plugin uses awww, not a silent swww fallback.
+1. **Install and start `awww-daemon`** inside your Hyprland session (for example in `~/.config/hypr/hyprland.conf`):
 
-**Host compatibility:** update KITE and this source package together to current main, then close/reopen KITE. Original v0.1.0 assets do not include typed Settings, the save/navigation fixes or this split-view contract. No Rust compiler is needed for the plugin.
+   ```ini
+   exec-once = awww-daemon
+   ```
 
-## Add folders without JSON
+2. **Install the plugin** via `kite` CLI (or **Plugin marketplace** in `kite-shell`):
 
-Open **Plugin marketplace → Installed → Hyprland Wallpapers → Options → Settings**.
+   ```sh
+   kite source refresh
+   kite plugin install hyprland-wallpapers --install-deps
+   ```
 
-- **Browse** selects a folder. Alternatively enter an absolute path or `~/Pictures/Wallpapers`, then click **Add**.
-- Double-click an item to edit; **Remove** deletes the selected entry; **Clear** empties the list.
-- **Save configuration** writes your preferences. Missing/unmounted folders warn when browsed, while available folders remain usable.
-- Up to 16 folders, 4,096 characters per path and 16 KiB total plugin settings. Spaces, commas and semicolons are literal path characters; `$HOME` shell expansion is not performed.
+3. **Add your wallpaper folders** in **Plugin marketplace → Hyprland Wallpapers → Options → Settings**, or in `~/.config/kite/config.yaml` (`Ctrl+,` in `kite-shell`):
 
-Folders need not live in the checkout. An explicitly configured folder symlink resolves to its allowed target; nested folder/file symlinks and hidden entries are excluded. An empty list intentionally scans nothing. Existing valid JSON-array strings migrate in memory and are written as YAML lists only on explicit Save. Malformed legacy data remains an error: use Clear/Add/Browse to repair it instead of silently losing the old setting.
+   ```yaml
+   plugins:
+     hyprland-wallpapers:
+       enabled: true
+       config:
+         directories:
+           - ~/Pictures/Wallpapers
+         resize: crop
+         transition_type: fade
+         transition_duration: 0.8
+   ```
 
-Saving is asynchronous. On failure, your draft stays editable and disk is unchanged. If another process changed the same values, reopen Settings rather than overwriting them. **Saved; reload needed** means the file was committed but refreshing the worker failed; it is not a rolled-back save.
+   *(Up to 16 folder paths; `~/` is supported, no shell variables like `$HOME`.)*
 
-## Browse and apply
+---
 
-Search filenames/folders; all words must occur in the full path. Choose **All folders** or a configured folder from the dropdown. Single-click/↑/↓ updates the large preview; it does not call awww. Thumbnails and preview decoding run in bounded background jobs. Narrow windows stack the detail below the list. The picker contains only browsing and preview; options stay in Marketplace Settings.
+## How to Use in `kite-shell`
 
-**Enter / Apply to all displays** explicitly sends one validated request for the selected file. The file's allowed-folder scope and recorded identity are rechecked immediately before execution. There is no separate Apply confirmation tab. Escape/Back before applying does not send a change.
+1. Open `kite-shell`, search **Hyprland Wallpapers**, and press `Enter`.
+2. **Browse & search:** Use arrow keys (`↑`/`↓`/`←`/`→`, or Vim `h`/`j`/`k`/`l` in Normal mode) or type filenames/folder keywords to filter.
+3. **Filter by folder (`/` or `Ctrl+L`):** Narrow results to a specific configured directory via the filter menu.
+4. **Switch layout (`Ctrl+B` or `Ctrl+K`):** Toggle between the **4-column thumbnail grid** and the centered **carousel strip** view.
+5. **Refresh (`Ctrl+R`):** Rescan configured folders after adding, removing, or renaming wallpapers.
+6. **Apply (`Enter`):** Runs `awww img ... -- <path>` across all outputs in the default `awww-daemon` namespace (5-second command timeout). Press `Esc` to go back or close without changing your wallpaper.
 
-All displays means every output of the default awww daemon namespace: no `--outputs` restriction and no `--all` flag. There is no monitor selector, random-image picker, background rotation, raw shell command or desktop-changing preview. Choosing a random **transition** does not choose a random image.
+---
 
-## Image and transition options
+## Key Image & Transition Options
 
-Configure all options in **Marketplace → Installed → Hyprland Wallpapers → Options → Settings**, then choose **Save configuration**. The saved values apply globally whenever you switch wallpapers. There are no quick controls, Options panel, Reset or Save defaults buttons in the wallpaper picker, and no per-selection overrides.
+Leave any option unset (`null`) to let `awww` defaults or `AWWW_TRANSITION_*` environment variables apply:
 
-Check **Default / Backend default** to leave an option unset. Unset options do not generate CLI flags, so awww defaults and inherited `AWWW_TRANSITION_*` variables remain effective. Explicit false Y-inversion overrides inherited `INVERT_Y=true` without pretending that omitting a flag means false.
-
-| Control | Meaning |
+| Key | Purpose |
 | --- | --- |
-| Fit | Crop/fill, fit the whole image, stretch, or original size (`no`) |
-| Crop position | Nine anchors; requires crop mode |
-| Padding color | RGB/RGBA hexadecimal, including alpha, via a native color picker |
-| Scaling filter | Nearest, Bilinear, CatmullRom, Mitchell or Lanczos3 |
-| Transition | none, simple, fade, left/right/top/bottom, wipe, wave, grow, center, any, outer or random |
-| Duration | Seconds, 0–120; **not used by simple or none** |
-| Step | 1–255; controls simple speed (awww normally uses 2); 255 is immediate |
-| FPS | 1–240, a KITE safety range; awww normally uses 30 |
-| Angle | Wipe/wave degrees, −360 to 360 |
-| Position | Named anchor or custom fraction/pixel X/Y; both custom coordinates are required |
-| Bézier | Four numeric control coordinates, −10 to 10; set all together; all-zero is invalid |
-| Wave | Width and height together, 0.001–10,000 |
-| Invert Y | Flip the transition origin's Y coordinate |
+| `directories` | Folder paths to scan (up to 16) |
+| `resize` / `crop_gravity` / `fill_color` / `filter` | Fit mode (`crop`, `fit`, `stretch`, `no`), crop anchor, `fit` padding hex color, and scaling filter |
+| `transition_type` | `none`, `simple`, `fade`, `left`/`right`/`top`/`bottom`, `wipe`, `wave`, `grow`, `center`, `any`, `outer`, `random` |
+| `transition_duration` / `transition_step` / `transition_fps` / `transition_angle` | Animation timing (`0–120s`), step (`1–255`), FPS (`1–240`), and wipe/wave angle (`-360–360`) |
+| `position` / `position_x` / `position_y` / `invert_y` | Origin anchor or custom coordinates (`0–1` fraction or integer pixels) |
+| `bezier_x1..y2` / `wave_width` / `wave_height` | Custom cubic-bezier curve (`4` coords) or `wave` dimensions (`2` values) |
 
-Custom fraction coordinates use 0–1; pixel coordinates must be whole numbers up to 32,768. The backend preserves the decimal representation of fraction `1.0`, because awww interprets integer `1` as a pixel coordinate. The bounds above are KITE's documented UI/safety policy, not a claim that every awww CLI range is identical.
+---
 
-The in-app still preview preserves the source image's aspect ratio. It is not a compositor simulation of cropping/transitions; Apply lets awww perform the actual resize and animation.
+## Shortcuts
 
-CLI behavior was checked against awww v0.12.1 [argument definitions](https://codeberg.org/LGFae/awww/src/tag/v0.12.1/client/src/cli.rs) and [client request handling](https://codeberg.org/LGFae/awww/src/tag/v0.12.1/client/src/main.rs). No upstream implementation is bundled.
+| Shortcut | Action |
+| --- | --- |
+| `Enter` | Apply selected wallpaper across displays |
+| `Ctrl+B` | Toggle grid vs carousel strip layout |
+| `Ctrl+R` | Refresh scanned wallpaper index |
+| `Ctrl+L` / `/` | Filter by configured folder |
+| `Ctrl+K` | Open Action Palette |
+| `Ctrl+?` | Open or close this guide |
+| `Esc` | Go back or exit without changing wallpaper |
 
-## Refresh, bounds and failures
+---
 
-- **Ctrl+R / Refresh wallpapers** rebuilds the worker's metadata index after files are added/changed. It is not a filesystem watcher.
-- At most 10,000 directory entries, 2,000 indexed images and 200 matches per query. Narrow folders/refine the search if a limit is reached.
-- Supported raster filenames: PNG, JPEG, WebP, GIF, BMP, TIFF and AVIF. Regular, nonempty files up to 32 MiB; unreadable, oversized, hidden, symlinked and invalid-UTF-8 entries are skipped.
-- Host previews have separate limits: 16 MiB, 32 million pixels, installed Qt decoder availability. Animated files show a still frame. A preview can be unavailable while awww can still display the file; the selected filename remains explicit.
-- Image jobs: two decoders, bounded queue and 32-MiB decoded cache, all in memory. No persistent image/index/recent-wallpaper cache is written by this plugin; awww manages its own cache.
-- The client deadline is five seconds, independent of transition animation duration. Large/animated preprocessing or a stalled daemon can exceed it.
-- A client error or timeout may happen after some outputs changed. Check the desktop before retrying; KITE neither retries nor rolls back automatically.
-- Changed/deleted/replaced files require Refresh and a new selection; they are not silently substituted for an old result.
+## Supported Formats & Limits
 
-**Blank/old Settings or apparent save/navigation freeze:** close the old KITE process and use the matching updated host. Typed Settings keep the draft on error and retire the completed form so hidden dirty state cannot block Back/Close.
-
-## Disable, update or remove
-
-**Disallow in KITE** prevents activation without changing image folders or the daemon. Close KITE before updating a source checkout, review/pull both compatible core and plugin changes, then reopen. For removal, inspect and remove only the authored source link you created; never replace or delete a manager-owned link manually. No step here resets your wallpaper or deletes images.
-
-Plugins retain your user's privileges. Allowed-folder checks are safeguards against accidental selection, not a hostile-code or adversarial-filesystem sandbox. Cancelling after a request was sent cannot undo a wallpaper change.
+- Formats: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.avif` (regular non-empty files up to 32 MiB; hidden `.` entries and nested symlinks are skipped).
+- Scan caps: up to 10,000 entries examined, 2,000 images indexed, and 200 matching cards displayed per query.
+- **No wallpapers shown:** Check `plugins.hyprland-wallpapers.config.directories` in `kite config` and press `Ctrl+R`.
+- **`awww` error:** Ensure `awww-daemon` is running in the same Wayland session.

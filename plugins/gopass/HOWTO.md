@@ -1,135 +1,83 @@
-# Passwords
+# Use Passwords (Gopass) in KITE
 
-## Install this optional plugin
+Browse your existing [gopass](https://www.gopass.pw/) store, unlock entries on demand, copy passwords safely, create encrypted entries, and sync remotes from `kite-shell`.
 
-Already see **Passwords** in KITE? Skip to [Start here](#start-here); do not add a second copy.
+---
 
-Install KITE first and make sure `gopass` works in your terminal. This plugin uses your existing store; it does not create, move or upload one. Extra tool plugins also need a working systemd user session.
+## Setup
 
-KITE does not install this plugin by default. Follow [README.md](README.md) if you need to clone the registry first. Close KITE, then from your persistent **kite_plugins registry checkout root**, link the package:
+1. Make sure `gopass` works in your terminal (`gopass ls` lists your entries) and install a Wayland clipboard tool (`wl-clipboard`).
+2. Install the plugin via CLI or **Plugin marketplace** inside `kite-shell`:
+
+```sh
+kite source refresh
+kite plugin install gopass --install-deps
+```
+
+Or link a local `kite_plugins` checkout during development:
 
 ```sh
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin"
-ln -sT -- "$PWD/plugins/gopass" "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin/gopass"
+ln -sT "$HOME/Projects/kite_plugins/plugins/gopass" "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin/gopass"
 ```
 
-If the destination already exists, inspect **Plugin marketplace → Installed** instead of overwriting it. Keep the checkout in place while using the link. Reopen KITE and look for **Passwords**; use **Options → Allow in KITE** if needed. An explicit YAML disable still wins.
+---
 
-The [official registry](https://github.com/Kabil777/kite_plugins) will offer marketplace installation when a reviewed release is published. A local source link is not a manager-owned package and is not uninstalled by marketplace actions.
+## Browse & Copy a Password
 
-## Start here
+1. Open `kite-shell`, search **Passwords**, and press `Enter`.
+2. Select a **Vault** (first path folder, such as `example.com`) to filter accounts under `<vault>/`, or search directly across all vaults.
+3. Press `Enter` on an entry and complete any GPG/age pinentry prompt (120s timeout; native `pinentry-kite` supported when `pinentry.enabled: true`).
+4. Choose **Copy password** (copied via `wl-copy` without displaying the secret) or **Copy path**.
+5. Press `Esc` to step back (`Copy choices → Accounts → Vaults → Root`).
 
-Passwords uses your existing **gopass** password store. It does not create or move a store for you.
+---
 
-1. Make sure gopass works in your terminal: `gopass ls` should list your entries.
-2. Open KITE, search for **Passwords**, and press Enter.
-3. Choose a Vault, then choose an account.
+## Create & Sync Entries
 
-A **Vault** is the first folder in an existing entry path. For example, `example.com/alice` appears as account **alice** inside **example.com**. This is only a label in KITE; the stored path is unchanged. Entries without a folder appear in the first list.
+- **Create Password (`Alt+I` or `Ctrl+K` → Create Password):** Opens an in-app form for path + masked passphrase. Existing paths are never overwritten.
+- **Sync Passwords (`Ctrl+S` or `Ctrl+K` → Sync passwords):** Runs `gopass sync` against your store's configured Git remote (with SSH/GPG prompts if needed).
 
-If you do not have a gopass store yet, follow the setup instructions at https://www.gopass.pw/ before using Passwords.
-
-## Copy a password
-
-1. Open a Vault and select an account.
-2. Press Enter to unlock that entry. Finish any GPG/age prompt that appears.
-3. Choose **Copy password** and press Enter.
-4. Paste into the application that needs it.
-
-Browsing never unlocks or copies a password. Unlocking reveals only the copy choices; the password itself stays hidden. **Copy path** copies the entry's name, not its password.
-
-**Copy password** uses the normal system clipboard for **Ctrl+V**, not KITE's search buffer or the middle-click PRIMARY selection. A separate clipboard-history manager may keep copied values, and KITE does not automatically clear them. To test your own desktop, use a disposable entry containing only dummy text and paste that value into an editor. Never paste a real password into a terminal, issue report or diagnostic command.
-
-## Go back
-
-Escape returns one screen at a time:
-
-**Copy choices → Accounts → Vaults → KITE → Close**
-
-Your previous search and selected row are restored. There are no Back rows mixed into accounts or copy choices. Returning to a list does not unlock entries again.
-
-## Find an account
-
-Type to filter Vault names and account names. Opening a Vault puts its prefix, such as `example.com/`, in the search field. Type after that prefix to narrow its accounts.
-
-Use Escape to leave the Vault rather than deleting its name from every search.
-
-## Create a password
-
-1. Inside Passwords, press **Alt+I**, or choose **Actions → Create Password**.
-2. Enter a path such as `example.com/alice`. If you opened a Vault first, its prefix is already filled in.
-3. Enter the password in the masked field.
-4. Choose **Save password**, or press Enter in a field.
-
-The form uses the full content area. Header and bottom bar stay visible. Existing entries are never overwritten; choose another path if an entry already exists.
-
-Cancel with **Cancel**, **Escape**, or **Ctrl+G**. If you edited the form, KITE asks whether to discard changes or keep editing. Escape on that question keeps editing.
-
-If saving fails, correct the reported problem and re-enter the password. The entry path stays filled in, but the password field is cleared for safety.
-
-## Sync with your Git remote
-
-Inside Passwords, press **Ctrl+S**, or choose **Actions → Sync passwords**. Sync never runs while you browse or search.
-
-- With a configured remote, gopass performs its normal sync. Finish any SSH/key prompt if requested.
-- Without a remote, KITE keeps your list on screen and shows an error notification. Click **×** to dismiss it.
-- Sync is not offered in the creation form. Finish or cancel the form first.
-
-### Set up a remote
-
-Open a **regular terminal**—for example Kitty, Konsole or GNOME Terminal. Do **not** enter these commands into KITE's search field, its password form or a Python prompt. You can run them from any folder: `gopass` locates its configured store.
-
-Check the default store's remote:
+If your store has no remote configured yet, set one in a regular terminal:
 
 ```sh
 gopass git remote -v
-```
-
-If `origin` already points to your intended private repository, leave it alone. If there is no `origin`, create/use a **separate private password-store repository**, replace the quoted placeholder below with its real Git URL, then run:
-
-```sh
 gopass git remote add origin 'YOUR_PRIVATE_STORE_GIT_URL'
 ```
 
-Do not use KITE's application or plugin-registry repository as your password store. Those repositories are public and unrelated to your encrypted entries.
+*(For a mounted store alias such as `work`, run `gopass git --store work remote add origin ...`.)*
 
-If Passwords is configured for a mounted store alias such as `work`, use that same alias in the terminal instead:
+---
 
-```sh
-gopass git --store work remote -v
-# Only if that store has no origin; replace the placeholder first:
-gopass git --store work remote add origin 'YOUR_PRIVATE_STORE_GIT_URL'
+## Configuration
+
+Set a mounted store alias in **Plugin marketplace → Passwords → Options → Settings**, or edit `~/.config/kite/config.yaml` (`Ctrl+,` in `kite-shell`):
+
+```yaml
+plugins:
+  gopass:
+    enabled: true
+    config:
+      store: ""   # Set to a mounted store alias like "work", or leave empty for all stores
 ```
 
-`work` is an example existing alias, not a new store. Omit `--store` for the default store. Check `gopass git --help` if your installed version uses different options. These commands inspect/configure the Git remote; they do not copy any password.
-
-Return to Passwords and retry **Ctrl+S**. KITE does not choose a repository, store your Git credentials, or configure remotes automatically. Git receives encrypted entries, but repository names and file paths can still reveal metadata; use a private repository.
+---
 
 ## Shortcuts
 
-| Action | Shortcut |
+| Shortcut | Action |
 | --- | --- |
-| Open Actions | Ctrl+K |
-| Open or close this guide | Ctrl+? |
-| Create password, while browsing | Alt+I |
-| Sync passwords, while browsing | Ctrl+S |
-| Cancel creation | Ctrl+G or Escape |
-| Return to the previous screen | Escape |
+| `Enter` | Open vault / unlock entry / trigger selection |
+| `Alt+I` | Open Create Password form |
+| `Ctrl+S` | Sync passwords with Git remote |
+| `Ctrl+K` | Open Action Palette |
+| `Ctrl+?` | Open or close this guide |
+| `Ctrl+G` / `Esc` | Cancel form or return to previous screen |
 
-On a US keyboard, Ctrl+? means Ctrl+Shift+/. The symbols ⌃, ⌥ and ↩ mean Ctrl, Alt and Enter.
+---
 
-Create, Sync and Cancel bindings work only inside Passwords and only where their actions are available. They never become desktop-global shortcuts. While a call is running, ordinary action shortcuts are disabled to avoid duplicate operations; back/cancel remains available.
+## Safety & Troubleshooting
 
-## Common problems
-
-**“gopass executable not found”** — install gopass and make sure your desktop session can find it in PATH.
-
-**Unlocking times out or fails** — check that gopass can unlock the same entry in your terminal, and that its GPG/age key and pinentry are available. Do not paste your password or private key into KITE's search field.
-
-**“No Git remote configured”** — follow Set up a remote above. Dismissing the notification does not retry sync.
-
-**Sync reports a command failure or timeout** — this is not the same as having no remote. Check gopass and your Git/SSH setup in your own terminal. KITE's local fixture checks do not authenticate to GitHub or verify your repository permissions. A failed/cancelled sync may have partly completed; inspect your store before retrying.
-
-**Wrong store** — Passwords uses the default gopass store unless its KITE configuration selects a mounted store. Ask your setup maintainer to check `plugins.gopass.config.store` in `~/.config/kite/config.yaml`.
-
-**An operation was cancelled** — KITE requests cancellation, but an operation already committed may have completed. Check your store before retrying a creation; KITE will refuse an overwrite.
+- **Browsing reads entry names only** (`gopass ls --flat`); secrets are never unlocked until you press `Enter` on a specific entry, and never passed in process `argv`.
+- **Unlock timeout / failure:** Verify `gopass show <entry>` works in your terminal and your GPG agent/pinentry is running.
+- **Disable / Uninstall:** Set `plugins.gopass.enabled: false` in `config.yaml`, or run `kite plugin uninstall gopass`.

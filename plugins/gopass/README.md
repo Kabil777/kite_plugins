@@ -58,12 +58,8 @@ Legacy top-level `gopass.store` YAML remains supported as a fallback.
 1. Open `kite-shell`, search for **Passwords**, and press `Enter`.
 2. Select a **Vault** (the first folder segment in entry paths, e.g. `example.com` for `example.com/alice`, or select root-level entries directly). Opening a vault fills `<vault>/` in the search box so you can type to filter accounts.
 3. Select an entry and press `Enter` to unlock it (`gopass show --password`, 120s timeout) and complete any GPG/age pinentry prompt.
-4. Choose **Copy password** (value remains hidden) or **Copy path** (copies only the entry path). Press `Esc` or click the back button to return one screen at a time.
-
-### Host Differences (`kite-shell` vs PySide6 `kite`)
-
-- **Works in `kite-shell`:** Vault browsing, `<vault>/<term>` filtering, on-demand unlocking, **Copy password**, **Copy path**, and `config.yaml` `store` / `enabled` configuration.
-- **PySide6 `kite` host only:** The plugin backend also implements `Alt+I` (**Create Password** form), `Ctrl+S` (**Sync passwords**), and `Ctrl+?` ([HOWTO.md](HOWTO.md) viewer) via API-v2 `MenuAction`s and `Node('form', ...)`. `kite-shell` does not currently render plugin menu actions or forms—use `gopass insert` and `gopass sync` in a terminal when running `kite-shell`.
+4. Choose **Copy password** (value remains hidden) or **Copy path** (copies only the entry path).
+5. Use **`Alt+I`** to open the **Create Password** form, **`Ctrl+S`** to sync your Git remote, **`Ctrl+K`** for the Action Palette, **`Ctrl+?`** to view [HOWTO.md](HOWTO.md), or **`Esc`** to return one screen at a time.
 
 ## Safety
 

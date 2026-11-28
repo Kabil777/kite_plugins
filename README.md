@@ -8,7 +8,7 @@ Official plugins for `kite-shell` (the Wayland/Qt6 launcher) and compatible KITE
 
 | Plugin | ID | Type / Requires | Guide |
 | --- | --- | --- | --- |
-| **Calculator** | `calculator` | Search & math (`python3`, optional `sympy`) | [README](plugins/calculator/README.md) |
+| **Calculator** | `calculator` | Search & math (`python3`, optional `sympy`) | [README](plugins/calculator/README.md) · [HOWTO](plugins/calculator/HOWTO.md) |
 | **Passwords (Gopass)** | `gopass` | Password store (`python3`, `gopass`, `wl-copy`) | [README](plugins/gopass/README.md) · [HOWTO](plugins/gopass/HOWTO.md) |
 | **Hyprland Wallpapers** | `hyprland-wallpapers` | Wallpaper browser (`python3`, `awww`) | [README](plugins/hyprland-wallpapers/README.md) · [HOWTO](plugins/hyprland-wallpapers/HOWTO.md) |
 

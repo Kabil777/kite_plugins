@@ -5,7 +5,7 @@ A Raycast-compatible natural-language and symbolic calculator plugin (`id: calcu
 ## Usage in `kite-shell`
 
 - **Root search:** Type an expression directly (e.g. `25 * 4`, `100 usd in gbp`, `time in tokyo`, `#8fb9ff as oklch`) and press `Enter` to copy the result to your clipboard.
-- **Calculator submode:** Start a query with `=` (e.g. `=x^2 - 9 = 0`) or select **Calculator** from the plugin list. Pressing `Esc` returns to the previous view.
+- **Calculator submode:** Start a query with `=` (e.g. `=x^2 - 9 = 0`) or select **Calculator** from the plugin list. Press `Ctrl+?` for the in-app [HOWTO](HOWTO.md) or `Esc` to return to the previous view.
 
 ## Features & Examples
 
@@ -75,7 +75,7 @@ plugins:
 | `currency_cache_hours` | `6` | How long fetched exchange rates stay cached (`0`–`168` hours) before background refresh |
 | `enable_live_rates` | `true` | When `false`, uses only cached or built-in offline rates |
 | `css_base_px` | `16` | Default root font size (`8`–`64` px) for `rem`/`em` ↔ `px` conversions |
-| `base_currency` | `USD` | Declared in `plugin.json` / `config.yaml` (`USD`, `EUR`, `GBP`, `INR`, `JPY`, `CAD`, `AUD`, `CHF`; not yet consumed by the Python calculator engine) |
+| `base_currency` | `USD` | Default base currency (`USD`, `EUR`, `GBP`, `INR`, `JPY`, `CAD`, `AUD`, `CHF`) passed to the engine |
 
 ## Disable or Remove
 

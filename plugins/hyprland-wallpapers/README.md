@@ -79,9 +79,9 @@ Leaving an option `null` (or omitted) does not pass that CLI flag, allowing `aww
 ## Usage in `kite-shell`
 
 1. Open `kite-shell`, search for **Hyprland Wallpapers**, and press `Enter`.
-2. Navigate the thumbnail grid with `↑`/`↓`/`←`/`→`, or type search terms to filter by filename and folder path.
-3. Press `Enter` on a wallpaper to run `awww img ... -- <path>` across all outputs in the default `awww-daemon` namespace (5-second command timeout).
-4. Press `Esc` or click the back button to return to the previous screen.
+2. Navigate the thumbnail grid (or toggle the centered carousel strip with **`Ctrl+B`**) using `↑`/`↓`/`←`/`→`, or type keywords to filter by filename and folder path.
+3. Filter by a specific configured folder with **`Ctrl+L`** (or `/` in Vim Normal mode), refresh scanned folders with **`Ctrl+R`**, open [HOWTO.md](HOWTO.md) with **`Ctrl+?`**, or open **Action Palette** with **`Ctrl+K`**.
+4. Press `Enter` on a wallpaper to run `awww img ... -- <path>` across all outputs in the default `awww-daemon` namespace (5-second command timeout). Press `Esc` or click Back to return without changing your wallpaper.
 
 ### Limits & Validation
 
@@ -89,11 +89,6 @@ Leaving an option `null` (or omitted) does not pass that CLI flag, allowing `aww
 - **Skipping rules:** Hidden files/folders (`.`) and nested file/directory symlinks are skipped (an explicitly configured root folder symlink resolves to its target).
 - **Scan caps:** Up to 10,000 directory entries examined, 2,000 images indexed, and 200 matching cards shown per query.
 - **Safety recheck:** Before running `awww`, the backend re-verifies the file stays within configured folders and matches its scanned fingerprint.
-
-### Host Differences (`kite-shell` vs PySide6 `kite`)
-
-- **In `kite-shell`:** Wallpapers render in a responsive thumbnail grid (`GalleryGrid`) using settings merged from `config.yaml` and `~/.config/kite/config.yaml`. Reopening the plugin rescans your folders.
-- **PySide6 `kite` host only:** [HOWTO.md](HOWTO.md) describes the Marketplace Settings GUI, folder filter dropdown, split detail preview, and `Ctrl+R` refresh shortcut—`kite-shell` does not currently expose those UI controls and instead reads all configuration from `config.yaml`.
 
 ## Disable or Remove
 
