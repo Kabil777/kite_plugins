@@ -116,7 +116,7 @@ python3 plugins/hyprland-wallpapers/test/check_wallpapers.py
 Place each plugin under `plugins/<id>/` with:
 
 - `plugin.json` — manifest (`id`, `name`, `version`, `api_version`, optional `sdk` / `entrypoint`, `role`, etc.; compiled `go`/`rust`/`zig` SDK plugins omit `entrypoint` and build to `~/.local/share/kite/bin/<id>`)
-- `__init__.py` — Python plugin handlers (`search(query, host)` / `handle_event(event, host)` via `plugin_api`), or source/executable speaking KITE API v2 NDJSON (e.g. Go, Rust, Zig, Node, Ruby via `kite sdk`)
+- `__init__.py` — Python plugin handlers (`search(query, host)` / `handle_event(event, host)` via `plugin_api`), or source/executable speaking KITE API v2 NDJSON (e.g. Go, Rust, Zig via `kite sdk`)
 - `config.yaml` — default `enabled` and `config` schema
 - `README.md` and `HOWTO.md` — setup and usage documentation
 - `test/` — self-contained plugin tests (`check_<id>.py`)
