@@ -51,5 +51,11 @@ def search(query, host):
         action=Action('noop', '') if exact == '…' else Action('copy', exact),
         keywords=expr_label,
         tag='Calculator',
+        expression=expr_label,
     )
     return View(title='Calculator', results=(row,), catalog=catalog)
+
+
+def inline(query: str, host=None) -> View:
+    """Serve root inline calculation queries using the shared calculator engine."""
+    return search(query, host)

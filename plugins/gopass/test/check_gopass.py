@@ -1,6 +1,7 @@
 """Standalone gopass plugin contract and mocked adapter checks (never accesses real credentials)."""
 from pathlib import Path
 import sys
+import tempfile
 from unittest.mock import patch
 
 PLUGIN_DIR = Path(__file__).resolve().parents[1]
@@ -8,7 +9,7 @@ REPO_ROOT = PLUGIN_DIR.parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from plugin_api import HostServices, load_plugin, validate_view
+from plugin_api import Event, HostServices, Toast, load_plugin, validate_view
 
 
 def main():
@@ -26,11 +27,105 @@ def main():
         assert run.call_args.kwargs['input_data'] == 'fixture-only'
         assert run.call_args.kwargs['timeout'] == 120
 
+    # has_remote must ignore gopass's "⚠ Running 'git remote'..." stdout banner.
+    with patch.object(backend, 'current_store_path', return_value=''), \
+         patch.object(backend, '_run', return_value="⚠ Running 'git remote' in /tmp/store...\n"):
+        assert not backend.has_remote()
+
+    with patch.object(backend, 'current_store_path', return_value=''), \
+         patch.object(backend, '_run', return_value="⚠ Running 'git remote' in /tmp/store...\norigin\n"):
+        assert backend.has_remote()
+
+    # Sync error reporting when no remote is configured.
+    with patch.object(backend, 'is_store_initialized', return_value=True), \
+         patch.object(backend, 'is_git_repo', return_value=True), \
+         patch.object(backend, 'remote_names', return_value=[]):
+        try:
+            backend.sync()
+            raise AssertionError('Expected BackendError when no remote is configured')
+        except backend.BackendError as err:
+            assert 'remote' in str(err).lower()
+
     host = HostServices({}, lambda: False)
     with patch.object(plugin, 'entries', return_value=['work/github', 'personal/mail']):
         view = plugin.search('', host)
         validate_view(view)
         assert any('work' in r.title.lower() for r in view.results)
+        assert any(a.id == 'setup' for a in view.actions)
+
+    # Missing store triggers Setup Store / Git Sync form with store_path + optional git sync.
+    with patch.object(plugin, 'entries', side_effect=backend.StoreNotInitializedError('not initialized')), \
+         patch.object(plugin, 'list_gpg_keys', return_value=[('AABBCCDD11223344', 'Test <t@example.com>')]), \
+         patch.object(plugin, 'current_store_path', return_value=''):
+        setup_view = plugin.search('', host)
+        validate_view(setup_view)
+        assert len(setup_view.nodes) == 1
+        form = setup_view.nodes[0]
+        assert form.id == 'setup-form'
+        child_ids = {c.id for c in form.children}
+        assert {'store_path', 'gpg_key', 'git_sync', 'remote_url'} <= child_ids
+
+    # Submitting setup_store with custom path + remote runs init, git setup, and push.
+    with tempfile.TemporaryDirectory() as tmp:
+        custom_store = str(Path(tmp) / 'custom-store')
+        cmds = []
+
+        def fake_run(*args, **kwargs):
+            cmds.append(('gopass', args))
+            return ''
+
+        def fake_run_cmd(argv, **kwargs):
+            cmds.append(('cmd', tuple(argv)))
+            if argv[:2] == ['git', '-C'] and argv[3:5] == ['config', 'user.name']:
+                return ('', '', 1)
+            if argv[:2] == ['git', '-C'] and argv[3:5] == ['config', 'user.email']:
+                return ('', '', 1)
+            if argv[:2] == ['git', '-C'] and argv[3:5] == ['status', '--porcelain']:
+                return ('A .gpg-id\n', '', 0)
+            if argv[:2] == ['git', '-C'] and argv[3:5] == ['rev-parse', '--verify']:
+                return ('', '', 1)
+            return ('', '', 0)
+
+        with patch.object(backend, 'is_store_initialized', return_value=False), \
+             patch.object(backend, 'current_store_path', side_effect=['', '', custom_store, custom_store]), \
+             patch.object(backend, 'list_gpg_keys', return_value=[('AABBCCDD11223344', 'Test <t@example.com>')]), \
+             patch.object(backend, 'remote_names', return_value=[]), \
+             patch.object(backend, '_run', side_effect=fake_run), \
+             patch.object(backend, '_run_cmd', side_effect=fake_run_cmd):
+            backend.setup_store(
+                store='',
+                store_path=custom_store,
+                gpg_key='AABBCCDD11223344',
+                init_git=True,
+                remote_url_val='https://example.com/user/pass.git',
+            )
+
+        assert any(kind == 'gopass' and 'init' in args and custom_store in args for kind, args in cmds)
+        assert any(kind == 'cmd' and argv[:4] == ('git', '-C', custom_store, 'init') for kind, argv in cmds)
+        assert any(kind == 'cmd' and argv[:6] == ('git', '-C', custom_store, 'remote', 'add', 'origin') for kind, argv in cmds)
+        assert any(kind == 'cmd' and argv[:6] == ('git', '-C', custom_store, 'push', '-u', 'origin') for kind, argv in cmds)
+
+    # Submitting setup-form with invalid remote re-renders form with error instead of crashing.
+    with patch.object(plugin, 'is_store_initialized', return_value=False), \
+         patch.object(plugin, 'list_gpg_keys', return_value=[('AABBCCDD11223344', 'Test <t@example.com>')]), \
+         patch.object(plugin, 'current_store_path', return_value=''):
+        err_view = plugin.handle_event(Event('setup-form', 'submit', {
+            'inputs': {
+                'store_path': '/tmp/test-store',
+                'gpg_key': 'Test <t@example.com> [AABBCCDD11223344]',
+                'git_sync': 'Enable Git sync',
+                'remote_url': 'bad remote with spaces',
+            },
+        }), host)
+        validate_view(err_view)
+        assert err_view.nodes and err_view.nodes[0].props['error']
+
+    # Sync error in handle_event points user to Alt+S setup.
+    with patch.object(plugin, 'sync', side_effect=backend.BackendError('No Git remote configured for this store.')):
+        toast = plugin.handle_event(Event('sync', 'activate', {}), host)
+        assert isinstance(toast, Toast)
+        assert toast.tone == 'error'
+        assert 'Alt+S' in toast.message
 
     print('All gopass plugin checks passed; no real credentials accessed')
 

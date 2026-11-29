@@ -36,16 +36,8 @@ ln -sT "$HOME/Projects/kite_plugins/plugins/gopass" "${XDG_CONFIG_HOME:-$HOME/.c
 ## Create & Sync Entries
 
 - **Create Password (`Alt+I` or `Ctrl+K` → Create Password):** Opens an in-app form for path + masked passphrase. Existing paths are never overwritten.
-- **Sync Passwords (`Ctrl+S` or `Ctrl+K` → Sync passwords):** Runs `gopass sync` against your store's configured Git remote (with SSH/GPG prompts if needed).
-
-If your store has no remote configured yet, set one in a regular terminal:
-
-```sh
-gopass git remote -v
-gopass git remote add origin 'YOUR_PRIVATE_STORE_GIT_URL'
-```
-
-*(For a mounted store alias such as `work`, run `gopass git --store work remote add origin ...`.)*
+- **Setup Store / Git Sync (`Alt+S` or `Ctrl+K` → Setup Store / Git Sync):** Opens automatically if no gopass store is initialized yet, or anytime via `Alt+S`. Lets you set the **Password store path** (initializing a new store with your selected GPG key or attaching an existing `.gpg-id` directory), enable a **Git repo** on the store, and optionally add/update an `origin` remote and push immediately.
+- **Sync Passwords (`Ctrl+S` or `Ctrl+K` → Sync passwords):** Verifies the store's Git repo and remote, pushes an unpushed initial branch if needed, and runs `gopass sync` (with SSH/GPG prompts if needed).
 
 ---
 
@@ -69,6 +61,7 @@ plugins:
 | --- | --- |
 | `Enter` | Open vault / unlock entry / trigger selection |
 | `Alt+I` | Open Create Password form |
+| `Alt+S` | Open Setup Store / Git Sync form |
 | `Ctrl+S` | Sync passwords with Git remote |
 | `Ctrl+K` | Open Action Palette |
 | `Ctrl+?` | Open or close this guide |

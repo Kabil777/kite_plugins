@@ -2,7 +2,7 @@
 from plugin_api import Action, Catalog, MenuAction, Node, Result, Toast, View, plugin_config
 from .backend import WallpaperError, apply, directories, scan
 
-PLUGIN_ID = 'hyprland-wallpapers'
+PLUGIN_ID = 'wallpapers'
 # ponytail: worker-local metadata index; Ctrl+R rescans. Add watchers only if live updates are needed.
 _cache_key = None
 _entries = {}
@@ -15,7 +15,7 @@ def _effective_style(cfg):
     if _layout_override in ('grid', 'carousel'):
         return _layout_override
     val = cfg.get('view_style')
-    return val if val in ('grid', 'carousel') else 'grid'
+    return val if val in ('grid', 'carousel') else 'carousel'
 
 
 def _catalog(host, force=False):
@@ -63,14 +63,14 @@ def _results(query, host, force=False, toast=None):
                    Catalog(placeholder='Search wallpapers…', heading='Wallpapers', footer=footer,
                            preserve_order=True, layout='grid', filters=tuple(_filters(roots)),
                            primary_label='Apply to all displays', empty=empty_msg))
-        return View(title='Hyprland Wallpapers', results=results, error=warning[:512], toast=toast,
+        return View(title='Wallpapers', results=results, error=warning[:512], toast=toast,
                     actions=(
                         MenuAction('toggle_layout', toggle_label, Action('activate', 'toggle_layout'), glyph='\uf00a', shortcut='Ctrl+B'),
                         MenuAction('refresh', 'Refresh wallpapers', Action('activate', 'refresh'), glyph='\uf021', shortcut='Ctrl+R'),
                     ),
                     catalog=catalog)
     except WallpaperError as error:
-        return View(title='Hyprland Wallpapers', error=str(error)[:512])
+        return View(title='Wallpapers', error=str(error)[:512])
 
 
 def search(query, host):

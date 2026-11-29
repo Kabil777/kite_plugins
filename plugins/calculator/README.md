@@ -62,11 +62,15 @@ To enable or customize settings in `~/.config/kite/config.yaml` (press `Ctrl+,` 
 plugins:
   calculator:
     enabled: true
+    # inline: false            # Set false to invoke Calculator only via '=' or command search
+    # inline_priority: 100     # Adjust precedence relative to other Command + Inline plugins
     config:
       currency_cache_hours: 6
       enable_live_rates: true
       css_base_px: 16
 ```
+
+You can also pin or prioritize inline providers globally under `search.inline` in `config.yaml` (`search.inline.provider: calculator` or `search.inline.priority: [calculator, ...]`).
 
 ### Supported Options (`plugin.json` / `config.yaml`)
 

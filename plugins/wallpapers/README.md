@@ -1,13 +1,15 @@
-# Hyprland Wallpapers Plugin for KITE
+# Wallpapers Plugin for KITE
 
-Browse a thumbnail gallery grid of local wallpapers and apply them across displays with `awww` (`id: hyprland-wallpapers`) for `kite-shell` and compatible API-v2 KITE hosts. Selecting a thumbnail never changes your wallpaper—only pressing `Enter` applies it.
+Browse local wallpapers in a centered **carousel strip** (default) or **thumbnail grid** and apply them across displays with `awww` (`id: wallpapers`) for `kite-shell` and compatible API-v2 KITE hosts. Selecting a thumbnail never changes your wallpaper—only pressing `Enter` applies it.
 
-**Optional plugin.** Cloning this repository does not install or activate it, and the plugin does not install `awww`, start `awww-daemon`, or edit your Hyprland configuration.
+> **Compositor support:** The plugin has **no Hyprland-specific code**—it invokes `awww` directly and works across **Hyprland, Sway, Niri**, and any Wayland compositor running `awww-daemon`.
+
+**Optional plugin.** Cloning this repository does not install or activate it, and the plugin does not install `awww`, start `awww-daemon`, or edit your compositor configuration.
 
 ## Requirements
 
-- `kite-shell` (or another API-v2 KITE host) with `python3` plugin support on Hyprland / Wayland
-- [awww](https://codeberg.org/LGFae/awww) installed and a default-namespace `awww-daemon` running in the same Wayland session (e.g. `exec-once = awww-daemon` in `hyprland.conf`)
+- `kite-shell` (or another API-v2 KITE host) with `python3` plugin support on Wayland (Hyprland, Sway, Niri, etc.)
+- [awww](https://codeberg.org/LGFae/awww) installed and a default-namespace `awww-daemon` running in the same Wayland session (`exec-once = awww-daemon` in Hyprland, `exec awww-daemon` in Sway, `spawn-at-startup "awww-daemon"` in Niri)
 - One or more local image folders configured in `config.yaml`
 
 ## Install
@@ -16,10 +18,10 @@ Browse a thumbnail gallery grid of local wallpapers and apply them across displa
 
 ```sh
 kite source refresh
-kite plugin install hyprland-wallpapers
+kite plugin install wallpapers
 ```
 
-This installs the package to `~/.local/share/kite/plugins/hyprland-wallpapers/`.
+This installs the package to `~/.local/share/kite/plugins/wallpapers/`.
 
 ### Option B: Manual Symlink (Local Checkout)
 
@@ -27,7 +29,7 @@ If you cloned `kite_plugins` locally (e.g. to `~/Projects/kite_plugins`), link t
 
 ```sh
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin"
-ln -sT "$HOME/Projects/kite_plugins/plugins/hyprland-wallpapers" "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin/hyprland-wallpapers"
+ln -sT "$HOME/Projects/kite_plugins/plugins/wallpapers" "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin/wallpapers"
 ```
 
 Links in `~/.config/kite/plugin/` take precedence over catalog installs in `~/.local/share/kite/plugins/`.
@@ -37,14 +39,14 @@ Links in `~/.config/kite/plugin/` take precedence over catalog installs in `~/.l
 Inspect the plugin's bundled [`config.yaml`](config.yaml) defaults with:
 
 ```sh
-kite plugin config hyprland-wallpapers
+kite plugin config wallpapers
 ```
 
 Configure your wallpaper folders and optional `awww` flags in `~/.config/kite/config.yaml` (press `Ctrl+,` in `kite-shell` to open it):
 
 ```yaml
 plugins:
-  hyprland-wallpapers:
+  wallpapers:
     enabled: true
     config:
       directories:
@@ -61,6 +63,7 @@ Leaving an option `null` (or omitted) does not pass that CLI flag, allowing `aww
 | Group | Key | Values / Constraints |
 | --- | --- | --- |
 | **Folders** | `directories` | List of up to 16 absolute or `~/` folder paths (max 4,096 chars each; no `$HOME` expansion; legacy JSON-list string also accepted) |
+| **Appearance** | `view_style` | `carousel` (default, horizontal zoom-focused strip) or `grid` (multi-column card gallery) |
 | **Display & Fit** | `resize` | `crop`, `fit`, `stretch`, `no` |
 | | `crop_gravity` | `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right` (requires `resize: crop` or `null`) |
 | | `fill_color` | RGB/RGBA hex color (e.g. `#232428` or `#112233ff`) for `fit` padding |
@@ -78,8 +81,8 @@ Leaving an option `null` (or omitted) does not pass that CLI flag, allowing `aww
 
 ## Usage in `kite-shell`
 
-1. Open `kite-shell`, search for **Hyprland Wallpapers**, and press `Enter`.
-2. Navigate the thumbnail grid (or toggle the centered carousel strip with **`Ctrl+B`**) using `↑`/`↓`/`←`/`→`, or type keywords to filter by filename and folder path.
+1. Open `kite-shell`, search for **Wallpapers**, and press `Enter`.
+2. Navigate the centered carousel strip (or toggle the multi-column thumbnail grid with **`Ctrl+B`**) using `↑`/`↓`/`←`/`→`, or type keywords to filter by filename and folder path.
 3. Filter by a specific configured folder with **`Ctrl+L`** (or `/` in Vim Normal mode), refresh scanned folders with **`Ctrl+R`**, open [HOWTO.md](HOWTO.md) with **`Ctrl+?`**, or open **Action Palette** with **`Ctrl+K`**.
 4. Press `Enter` on a wallpaper to run `awww img ... -- <path>` across all outputs in the default `awww-daemon` namespace (5-second command timeout). Press `Esc` or click Back to return without changing your wallpaper.
 
@@ -92,16 +95,16 @@ Leaving an option `null` (or omitted) does not pass that CLI flag, allowing `aww
 
 ## Disable or Remove
 
-- **Disable without uninstalling:** Set `plugins.hyprland-wallpapers.enabled: false` in `~/.config/kite/config.yaml`.
-- **Uninstall catalog install:** `kite plugin uninstall hyprland-wallpapers`
-- **Remove symlink install:** `rm "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin/hyprland-wallpapers"`
+- **Disable without uninstalling:** Set `plugins.wallpapers.enabled: false` in `~/.config/kite/config.yaml`.
+- **Uninstall catalog install:** `kite plugin uninstall wallpapers`
+- **Remove symlink install:** `rm "${XDG_CONFIG_HOME:-$HOME/.config}/kite/plugin/wallpapers"`
 
 ## Test
 
 Run the standalone contract check from the `kite_plugins` repository root with a `kite` core checkout/installation on `PYTHONPATH` (uses temporary fixture files and a fake `awww` executable—no live daemon or personal wallpapers are touched):
 
 ```sh
-python3 plugins/hyprland-wallpapers/test/check_wallpapers.py
+python3 plugins/wallpapers/test/check_wallpapers.py
 ```
 
 If you also have a sibling PySide6 `kite` checkout with `uv` ready, you can run its UI integration checks from there:

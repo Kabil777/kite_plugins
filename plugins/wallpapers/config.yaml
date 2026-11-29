@@ -1,6 +1,7 @@
 enabled: true
 config:
   directories: []
+  view_style: carousel
   resize: null
   fill_color: null
   filter: null

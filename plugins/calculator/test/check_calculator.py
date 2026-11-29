@@ -62,6 +62,13 @@ def main():
 
     empty_view = plugin.search('', None)
     assert empty_view.results == () and empty_view.catalog.placeholder == 'Type a calculation…'
+
+    inline_view = plugin.inline('10$', SimpleNamespace(config={'plugins': {'calculator': {'config': {
+        'base_currency': 'INR', 'enable_live_rates': False,
+    }}}}))
+    validate_view(inline_view)
+    assert len(inline_view.results) == 1
+    assert inline_view.results[0].expression
     print('All calculator plugin tests passed!')
 
 

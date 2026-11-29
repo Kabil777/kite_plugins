@@ -4,6 +4,6 @@
   "plugins": {
     "calculator": "./plugins/calculator",
     "gopass": "./plugins/gopass",
-    "hyprland-wallpapers": "./plugins/hyprland-wallpapers"
+    "wallpapers": "./plugins/wallpapers"
   }
 }

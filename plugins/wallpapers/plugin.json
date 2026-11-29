@@ -1,8 +1,8 @@
 {
-  "id": "hyprland-wallpapers",
-  "name": "Hyprland Wallpapers",
+  "id": "wallpapers",
+  "name": "Wallpapers",
   "version": "0.1.0",
-  "description": "Browse wallpaper folders in a grid, preview thumbnails, and apply through awww.",
+  "description": "Browse wallpaper folders in a carousel strip or thumbnail grid and apply via awww (works on Hyprland, Sway, Niri, and other Wayland compositors).",
   "author": "Kabil777",
   "requires": ["python3", "awww"],
   "api_version": 2,
@@ -24,10 +24,10 @@
       "key": "view_style",
       "label": "Browser layout",
       "type": "choice",
-      "default": "grid",
+      "default": "carousel",
       "options": ["grid", "carousel"],
       "group": "Appearance",
-      "help": "Grid shows multi-column cards with search; carousel shows a horizontal zoom-focused strip."
+      "help": "Carousel (default) shows a horizontal zoom-focused strip; grid shows multi-column cards."
     },
     {
       "key": "resize",

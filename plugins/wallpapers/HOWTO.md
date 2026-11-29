@@ -1,29 +1,40 @@
-# Use Hyprland Wallpapers in KITE
+# Use Wallpapers in KITE
 
-Browse local wallpaper folders in a grid or single-card carousel strip inside `kite-shell` and apply any image across your displays with [`awww`](https://codeberg.org/LGFae/awww). Selecting thumbnails never changes your desktop—only pressing `Enter` applies a wallpaper.
+Browse local wallpaper folders in a centered **carousel strip** (default) or **thumbnail grid** inside `kite-shell` and apply any image across your displays with [`awww`](https://codeberg.org/LGFae/awww). Selecting thumbnails never changes your desktop—only pressing `Enter` applies a wallpaper.
+
+> **Works on any Wayland compositor:** The plugin talks directly to `awww` / `awww-daemon` (no compositor-specific APIs), so it works identically on **Hyprland, Sway, Niri**, and other `wlr-layer-shell` compositors.
 
 ---
 
 ## Setup
 
-1. **Install and start `awww-daemon`** inside your Hyprland session (for example in `~/.config/hypr/hyprland.conf`):
+1. **Install and start `awww-daemon`** in your Wayland session:
 
-   ```ini
-   exec-once = awww-daemon
-   ```
+   - **Hyprland** (`~/.config/hypr/hyprland.conf`):
+     ```ini
+     exec-once = awww-daemon
+     ```
+   - **Sway** (`~/.config/sway/config`):
+     ```ini
+     exec awww-daemon
+     ```
+   - **Niri** (`~/.config/niri/config.kdl`):
+     ```kdl
+     spawn-at-startup "awww-daemon"
+     ```
 
 2. **Install the plugin** via `kite` CLI (or **Plugin marketplace** in `kite-shell`):
 
    ```sh
    kite source refresh
-   kite plugin install hyprland-wallpapers --install-deps
+   kite plugin install wallpapers --install-deps
    ```
 
-3. **Add your wallpaper folders** in **Plugin marketplace → Hyprland Wallpapers → Options → Settings**, or in `~/.config/kite/config.yaml` (`Ctrl+,` in `kite-shell`):
+3. **Add your wallpaper folders** in **Plugin marketplace → Wallpapers → Options → Settings**, or in `~/.config/kite/config.yaml` (`Ctrl+,` in `kite-shell`):
 
    ```yaml
    plugins:
-     hyprland-wallpapers:
+     wallpapers:
        enabled: true
        config:
          directories:
@@ -39,10 +50,10 @@ Browse local wallpaper folders in a grid or single-card carousel strip inside `k
 
 ## How to Use in `kite-shell`
 
-1. Open `kite-shell`, search **Hyprland Wallpapers**, and press `Enter`.
+1. Open `kite-shell`, search **Wallpapers**, and press `Enter`.
 2. **Browse & search:** Use arrow keys (`↑`/`↓`/`←`/`→`, or Vim `h`/`j`/`k`/`l` in Normal mode) or type filenames/folder keywords to filter.
 3. **Filter by folder (`/` or `Ctrl+L`):** Narrow results to a specific configured directory via the filter menu.
-4. **Switch layout (`Ctrl+B` or `Ctrl+K`):** Toggle between the **4-column thumbnail grid** and the centered **carousel strip** view.
+4. **Switch layout (`Ctrl+B` or `Ctrl+K`):** Toggle between the default centered **carousel strip** and the **thumbnail grid** view.
 5. **Refresh (`Ctrl+R`):** Rescan configured folders after adding, removing, or renaming wallpapers.
 6. **Apply (`Enter`):** Runs `awww img ... -- <path>` across all outputs in the default `awww-daemon` namespace (5-second command timeout). Press `Esc` to go back or close without changing your wallpaper.
 
@@ -81,5 +92,5 @@ Leave any option unset (`null`) to let `awww` defaults or `AWWW_TRANSITION_*` en
 
 - Formats: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.avif` (regular non-empty files up to 32 MiB; hidden `.` entries and nested symlinks are skipped).
 - Scan caps: up to 10,000 entries examined, 2,000 images indexed, and 200 matching cards displayed per query.
-- **No wallpapers shown:** Check `plugins.hyprland-wallpapers.config.directories` in `kite config` and press `Ctrl+R`.
+- **No wallpapers shown:** Check `plugins.wallpapers.config.directories` in `kite config` and press `Ctrl+R`.
 - **`awww` error:** Ensure `awww-daemon` is running in the same Wayland session.

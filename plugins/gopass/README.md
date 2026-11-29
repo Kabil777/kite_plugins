@@ -2,7 +2,7 @@
 
 Browse an existing [gopass](https://www.gopass.pw/) store, unlock entries on demand, and copy passwords or entry paths (`id: gopass`, display name **Passwords**) for `kite-shell` and compatible API-v2 KITE hosts.
 
-**Optional plugin.** Cloning this repository does not install or activate it. This plugin uses your existing gopass store—it never creates a store, configures a Git remote, or stores credentials in this repository.
+**Optional plugin.** Cloning this repository does not install or activate it. This plugin uses your gopass store—it never stores credentials in this repository, and only initializes a store or Git remote when you explicitly submit the in-launcher **Setup Store / Git Sync** form (`Alt+S`).
 
 ## Requirements
 
@@ -59,7 +59,7 @@ Legacy top-level `gopass.store` YAML remains supported as a fallback.
 2. Select a **Vault** (the first folder segment in entry paths, e.g. `example.com` for `example.com/alice`, or select root-level entries directly). Opening a vault fills `<vault>/` in the search box so you can type to filter accounts.
 3. Select an entry and press `Enter` to unlock it (`gopass show --password`, 120s timeout) and complete any GPG/age pinentry prompt.
 4. Choose **Copy password** (value remains hidden) or **Copy path** (copies only the entry path).
-5. Use **`Alt+I`** to open the **Create Password** form, **`Ctrl+S`** to sync your Git remote, **`Ctrl+K`** for the Action Palette, **`Ctrl+?`** to view [HOWTO.md](HOWTO.md), or **`Esc`** to return one screen at a time.
+5. Use **`Alt+I`** to open the **Create Password** form, **`Alt+S`** to open **Setup Store / Git Sync** (also shown automatically when no store is initialized yet—configure store path, GPG key, optional Git repo, and remote push), **`Ctrl+S`** to sync your Git remote, **`Ctrl+K`** for the Action Palette, **`Ctrl+?`** to view [HOWTO.md](HOWTO.md), or **`Esc`** to return one screen at a time.
 
 ## Safety
 

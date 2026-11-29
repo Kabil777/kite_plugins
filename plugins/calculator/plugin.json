@@ -4,6 +4,21 @@
   "version": "0.1.0",
   "description": "Raycast-style natural-language math, percentages, live currencies, units, time zones, and colors.",
   "author": "Kabil777",
+  "icon": "accessories-calculator",
+  "plugin_type": "command+inline",
+  "prefix": "=",
+  "inline": {
+    "enabled": true,
+    "priority": 100,
+    "min_chars": 2,
+    "debounce_ms": 40,
+    "triggers": {
+      "contains_any": ["+", "-", "*", "/", "^", "%", "=", "$", "€", "£", "¥", "₹", "₿"],
+      "keywords": ["usd", "eur", "gbp", "inr", "jpy", "cad", "aud", "chf", "btc", "eth", "contrast", "molar mass", "speed of", "sqrt", "now in", "today in", "tomorrow"],
+      "digit_with_any": [" in ", " to ", " as ", " of ", " off ", "usd", "eur", "gbp", "inr", "jpy", "cad", "aud", "btc", "eth", "px", "km", "kg", "lb", "oz", "mi", "ft", "hr", "min", "sec"]
+    }
+  },
+  "keywords": ["calculator", "math", "numbers", "units", "convert", "currency", "dates"],
   "requires": ["python3"],
   "api_version": 2,
   "entrypoint": ["python3", "-m", "plugin_api"],

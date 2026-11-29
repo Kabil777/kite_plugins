@@ -8,9 +8,9 @@ Official plugins for `kite-shell` (the Wayland/Qt6 launcher) and compatible KITE
 
 | Plugin | ID | Type / Requires | Guide |
 | --- | --- | --- | --- |
-| **Calculator** | `calculator` | Search & math (`python3`, optional `sympy`) | [README](plugins/calculator/README.md) · [HOWTO](plugins/calculator/HOWTO.md) |
-| **Passwords (Gopass)** | `gopass` | Password store (`python3`, `gopass`, `wl-copy`) | [README](plugins/gopass/README.md) · [HOWTO](plugins/gopass/HOWTO.md) |
-| **Hyprland Wallpapers** | `hyprland-wallpapers` | Wallpaper browser (`python3`, `awww`) | [README](plugins/hyprland-wallpapers/README.md) · [HOWTO](plugins/hyprland-wallpapers/HOWTO.md) |
+| **Calculator** | `calculator` | `Command + Inline` — math, currency, units (`python3`, optional `sympy`) | [README](plugins/calculator/README.md) · [HOWTO](plugins/calculator/HOWTO.md) |
+| **Passwords (Gopass)** | `gopass` | `Command` — password store (`python3`, `gopass`, `wl-copy`) | [README](plugins/gopass/README.md) · [HOWTO](plugins/gopass/HOWTO.md) |
+| **Wallpapers** | `wallpapers` | `Command` — wallpaper browser (`python3`, `awww`) | [README](plugins/wallpapers/README.md) · [HOWTO](plugins/wallpapers/HOWTO.md) |
 
 ## Quick Examples
 
@@ -67,9 +67,9 @@ To disable a plugin without removing it, set `enabled: false` under `plugins.<id
 | Command | Description |
 | --- | --- |
 | `kite source refresh [name]` | Refresh cached catalog indexes |
-| `kite catalog list [--source <name>]` | List all catalog plugins and install status |
-| `kite catalog search <query>` | Search catalog plugins by keyword |
-| `kite plugin list` | List installed/linked plugins, origin, and enabled status |
+| `kite catalog list [--source <name>] [--type <command\|inline>]` | List catalog plugins, type (`Command` / `Command + Inline`), and install status |
+| `kite catalog search <query> [--source <name>] [--type <command\|inline>]` | Search catalog plugins by keyword and optional type |
+| `kite plugin list [--type <command\|inline>] [--enabled \| --disabled]` | List installed/linked plugins, type, shortcuts, inline priority, and status |
 | `kite plugin info <id>` | Show metadata, effective config, and dependency status |
 | `kite plugin config <id>` | Print a plugin's default `config.yaml` |
 | `kite plugin install <id\|git-url\|gh:owner/repo\|path> [--build] [--install-deps \| --no-deps] [-y]` | Install from catalog, Git `#subpath`, or local checkout (compiles source plugins) |
@@ -82,7 +82,7 @@ To disable a plugin without removing it, set `enabled: false` under `plugins.<id
 Override plugin defaults in `~/.config/kite/config.yaml` using `plugins.<id>.enabled` and `plugins.<id>.config`. Inspect any plugin's default keys first with:
 
 ```sh
-kite plugin config hyprland-wallpapers
+kite plugin config wallpapers
 ```
 
 Example overrides in `~/.config/kite/config.yaml`:
@@ -94,7 +94,7 @@ plugins:
     config:
       base_currency: USD
       enable_live_rates: true
-  hyprland-wallpapers:
+  wallpapers:
     enabled: true
     config:
       directories:
@@ -108,14 +108,14 @@ From the `kite_plugins` repository root:
 ```sh
 python3 plugins/calculator/test/check_calculator.py
 python3 plugins/gopass/test/check_gopass.py
-python3 plugins/hyprland-wallpapers/test/check_wallpapers.py
+python3 plugins/wallpapers/test/check_wallpapers.py
 ```
 
 ## Contributing
 
 Place each plugin under `plugins/<id>/` with:
 
-- `plugin.json` — manifest (`id`, `name`, `version`, `api_version`, optional `sdk` / `entrypoint`, `role`, etc.; compiled `go`/`rust`/`zig` SDK plugins omit `entrypoint` and build to `~/.local/share/kite/bin/<id>`)
+- `plugin.json` — manifest (`id`, `name`, `version`, `api_version`, optional `plugin_type` (`"command"` | `"command+inline"`), `inline` triggers, `sdk` / `entrypoint`, etc.; compiled `go`/`rust`/`zig` SDK plugins omit `entrypoint` and build to `~/.local/share/kite/bin/<id>`)
 - `__init__.py` — Python plugin handlers (`search(query, host)` / `handle_event(event, host)` via `plugin_api`), or source/executable speaking KITE API v2 NDJSON (e.g. Go, Rust, Zig via `kite sdk`)
 - `config.yaml` — default `enabled` and `config` schema
 - `README.md` and `HOWTO.md` — setup and usage documentation

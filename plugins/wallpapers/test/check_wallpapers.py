@@ -58,20 +58,19 @@ def main():
             os.mkfifo(folder / 'pipe.png')
             with (folder / 'huge.png').open('wb') as stream:
                 stream.truncate(backend.MAX_BYTES + 1)
-            config = {'plugins': {'hyprland-wallpapers': {'config': {'directories': json.dumps([str(folder), str(nested), str(folder)])}}}}
+            config = {'plugins': {'wallpapers': {'config': {'directories': json.dumps([str(folder), str(nested), str(folder)])}}}}
             host = HostServices(config)
             view = plugin.search('', host)
             validate_view(view)
-            assert json.loads(json.dumps(asdict(view)))['title'] == 'Hyprland Wallpapers'
-            assert len(view.results) == 2 and view.catalog.layout == 'grid' and not view.nodes
+            assert json.loads(json.dumps(asdict(view)))['title'] == 'Wallpapers'
+            assert len(view.results) == 2 and view.catalog.layout == 'strip' and view.catalog.selection_style == 'zoom' and not view.nodes
             def configured(options):
-                return HostServices({'plugins': {'hyprland-wallpapers': {'config': {
-                    **config['plugins']['hyprland-wallpapers']['config'], **options}}}})
-            carousel_view = plugin.search('', configured({'view_style': 'carousel'}))
-            validate_view(carousel_view)
-            assert carousel_view.catalog.layout == 'strip'
-            assert carousel_view.catalog.selection_style == 'zoom'
-            assert not hasattr(carousel_view.catalog, 'window_width')
+                return HostServices({'plugins': {'wallpapers': {'config': {
+                    **config['plugins']['wallpapers']['config'], **options}}}})
+            grid_view = plugin.search('', configured({'view_style': 'grid'}))
+            validate_view(grid_view)
+            assert grid_view.catalog.layout == 'grid'
+            assert not hasattr(grid_view.catalog, 'window_width')
             assert len(plugin.search('nested ocean', host).results) == 1
             row = next(row for row in view.results if row.title == first.name)
             assert row.preview.props['source'] == str(first) and not row.action.push
@@ -134,7 +133,7 @@ def main():
             filtered = plugin.handle_event(Event('catalog', 'filter', {'value': view.catalog.filters[2]}), host)
             assert [item.title for item in filtered.results] == ['ocean.png']
             plugin.handle_event(Event('catalog', 'filter', {'value': 'All folders'}), host)
-            changed_host = HostServices({'plugins': {'hyprland-wallpapers': {'config': {'directories': []}}}})
+            changed_host = HostServices({'plugins': {'wallpapers': {'config': {'directories': []}}}})
             assert plugin.handle_event(Event(row.id, 'activate'), changed_host).tone == 'error'
             assert not plugin.search('', changed_host).results
             (folder / 'second.png').write_bytes(PNG)
@@ -151,7 +150,7 @@ def main():
                     raise AssertionError(value)
             assert backend.directories([str(temp / 'missing')])[1]
         # Verify python3 -m plugin_api NDJSON event toggle_layout (regression guard for __main__ vs plugin_api View isinstance)
-        stdio_env = {**os.environ, 'KITE_PLUGIN_ID': 'hyprland-wallpapers', 'KITE_PLUGIN_DIR': str(SOURCE), 'PYTHONPATH': str(REPO_ROOT)}
+        stdio_env = {**os.environ, 'KITE_PLUGIN_ID': 'wallpapers', 'KITE_PLUGIN_DIR': str(SOURCE), 'PYTHONPATH': str(REPO_ROOT)}
         proc = subprocess.Popen([sys.executable, '-m', 'plugin_api'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=stdio_env)
         stdio_reqs = [
             {'op': 'search', 'query': '', 'settings': {'directories': []}},
@@ -162,9 +161,9 @@ def main():
         assert proc.returncode == 0, stdio_err
         stdio_lines = [json.loads(line) for line in stdio_out.splitlines() if line.strip()]
         assert len(stdio_lines) == 3
-        assert stdio_lines[0]['catalog']['layout'] == 'grid'
-        assert stdio_lines[1]['type'] == 'view' and stdio_lines[1]['catalog']['layout'] == 'strip' and stdio_lines[1]['catalog']['selection_style'] == 'zoom'
-        assert stdio_lines[2]['type'] == 'view' and stdio_lines[2]['catalog']['layout'] == 'grid'
+        assert stdio_lines[0]['catalog']['layout'] == 'strip' and stdio_lines[0]['catalog']['selection_style'] == 'zoom'
+        assert stdio_lines[1]['type'] == 'view' and stdio_lines[1]['catalog']['layout'] == 'grid'
+        assert stdio_lines[2]['type'] == 'view' and stdio_lines[2]['catalog']['layout'] == 'strip' and stdio_lines[2]['catalog']['selection_style'] == 'zoom'
     print('Wallpaper: typed/legacy folders, passive preview DTOs, filters, all option argv, failures and stale/scope guards passed; fake awww only')
 
 

@@ -93,6 +93,34 @@ class Result:
     glyph: str = ''
     tag: str = ''
     preview: Node | None = None
+    expression: str = ''
+
+
+def calc_result(
+    id: str,
+    title: str,
+    expression: str = '',
+    *,
+    value: str | None = None,
+    subtitle: str = '',
+    tag: str = '',
+    icon: str = 'accessories-calculator',
+    glyph: str = '',
+) -> Result:
+    """Construct a calculator/inline math card Result with an explicit expression."""
+    copy_val = title if value is None else value
+    act = Action('noop', '') if title in ('', '…') else Action('copy', copy_val)
+    return Result(
+        id=id,
+        title=title,
+        subtitle=subtitle,
+        icon=icon,
+        action=act,
+        keywords=expression,
+        glyph=glyph,
+        tag=tag,
+        expression=expression,
+    )
 
 
 @dataclass(frozen=True)
@@ -497,7 +525,7 @@ def serialize_view(view: View, plugin_id: str) -> dict[str, Any]:
             'icon': item.icon or 'application-x-executable',
             'glyph': getattr(item, 'glyph', '') or '',
             'keywords': getattr(item, 'keywords', '') or '',
-            'expression': (item.keywords or '') if item.id == 'math' else '',
+            'expression': getattr(item, 'expression', '') or ((item.keywords or '') if item.id == 'math' else ''),
             'kind': kind,
             'value': val,
             'tag': getattr(item, 'tag', '') or '',
@@ -560,6 +588,7 @@ def serve_stdio(
     search_fn: Callable[[str, HostServices], View],
     handle_event_fn: Callable[[Event, HostServices], Any] | None = None,
     plugin_id: str | None = None,
+    inline_fn: Callable[[str, HostServices], View | None] | None = None,
 ) -> None:
     """Serve a plugin over the standard KITE stdin/stdout NDJSON protocol."""
     import os
@@ -587,6 +616,13 @@ def serve_stdio(
             if op == 'search':
                 view = search_fn(req.get('query', ''), host)
                 send({'status': 'ok', **serialize_view(view, pid)})
+            elif op == 'inline':
+                fn = inline_fn if callable(inline_fn) else search_fn
+                view = fn(req.get('query', ''), host)
+                if view is None:
+                    send({'status': 'ok', 'results': []})
+                else:
+                    send({'status': 'ok', **serialize_view(view, pid)})
             elif op == 'event':
                 if not callable(handle_event_fn):
                     send({'type': 'ok'})
@@ -623,7 +659,12 @@ def run_plugin_stdio(plugin_dir: Path | str | None = None, plugin_id: str | None
     target_dir = Path(plugin_dir or os.environ.get('KITE_PLUGIN_DIR') or '.').resolve()
     manifest, mod = load_plugin(target_dir, module_prefix='kite_plugin_')
     pid = plugin_id or os.environ.get('KITE_PLUGIN_ID') or manifest['id']
-    serve_stdio(mod.search, getattr(mod, 'handle_event', None), plugin_id=pid)
+    serve_stdio(
+        mod.search,
+        getattr(mod, 'handle_event', None),
+        plugin_id=pid,
+        inline_fn=getattr(mod, 'inline', None),
+    )
 
 
 __all__ = [
@@ -638,6 +679,7 @@ __all__ = [
     'Result',
     'Toast',
     'View',
+    'calc_result',
     'load_plugin',
     'plugin_config',
     'run_plugin_stdio',
