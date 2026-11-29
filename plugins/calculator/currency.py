@@ -315,7 +315,7 @@ class CurrencyEngine:
     """Natural-language fiat & cryptocurrency conversion and arithmetic."""
 
     CONV_RE = re.compile(
-        r'^(?P<lhs>.+?)\s+(?:in|to|as)\s+(?P<tgt>[a-zA-Z$€£¥₹₽₩₪₫₿]{1,12})$',
+        r'^(?P<lhs>(?:.+?[$€£¥₹₽₩₪₫₿]|.+?\s))\s*(?:in|to|as)\s+(?P<tgt>[a-zA-Z$€£¥₹₽₩₪₫₿]{1,12})$',
         re.I,
     )
 

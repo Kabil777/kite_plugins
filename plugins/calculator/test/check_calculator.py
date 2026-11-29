@@ -69,6 +69,12 @@ def main():
     validate_view(inline_view)
     assert len(inline_view.results) == 1
     assert inline_view.results[0].expression
+
+    nospace_view = plugin.inline('10$to inr', SimpleNamespace(config={'plugins': {'calculator': {'config': {
+        'base_currency': 'USD', 'enable_live_rates': False,
+    }}}}))
+    validate_view(nospace_view)
+    assert len(nospace_view.results) == 1 and nospace_view.results[0].title.startswith('₹')
     print('All calculator plugin tests passed!')
 
 
