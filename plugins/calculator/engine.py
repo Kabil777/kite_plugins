@@ -692,7 +692,27 @@ def calculate(query: str):
     except Exception:
         pass
 
-    return _calculate_ast(query)
+    try:
+        return _calculate_ast(query)
+    except IncompleteMathInput:
+        raise
+    except Exception:
+        if _partial_conversion_lhs(clean):
+            raise IncompleteMathInput('Incomplete conversion expression')
+        raise
+
+
+def _partial_conversion_lhs(clean: str) -> Optional[str]:
+    for pat in (
+        r'^(.+?[$€£¥₹₽₩₪₫₿])\s*[a-zA-Z]+(?:\s+[a-zA-Z]*)?$',
+        r'^(.+?)\s+(?:t|to|i|in|a|as)(?:\s+[a-zA-Z]*)?$',
+    ):
+        m_conv = re.match(pat, clean, re.I)
+        if m_conv:
+            lhs = m_conv.group(1).strip()
+            if lhs and lhs != clean:
+                return lhs
+    return None
 
 
 def calculate_partial(query: str):
@@ -723,6 +743,12 @@ def calculate_partial(query: str):
             candidate = candidate.rstrip(')')
             if not candidate:
                 break
+    lhs = _partial_conversion_lhs(clean)
+    if lhs:
+        try:
+            return calculate(lhs)
+        except Exception:
+            pass
     return ('…', '')
 
 

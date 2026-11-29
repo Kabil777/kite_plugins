@@ -271,12 +271,7 @@ def get_rates() -> Dict[str, float]:
         with _RATES_LOCK:
             _CACHED_RATES = dict(DEFAULT_USD_RATES)
             return _CACHED_RATES
-    # No cache yet — try quick live fetch, otherwise fallback & background refresh
-    live = _fetch_live_rates_sync()
-    if live:
-        with _RATES_LOCK:
-            _CACHED_RATES = live
-        return live
+    # No cache yet — return baseline rates immediately and refresh asynchronously in background.
     with _RATES_LOCK:
         _CACHED_RATES = dict(DEFAULT_USD_RATES)
         cached = _CACHED_RATES

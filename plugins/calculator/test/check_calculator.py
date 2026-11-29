@@ -75,6 +75,12 @@ def main():
     }}}}))
     validate_view(nospace_view)
     assert len(nospace_view.results) == 1 and nospace_view.results[0].title.startswith('₹')
+
+    partial_conv = plugin.inline('10$to in', SimpleNamespace(config={'plugins': {'calculator': {'config': {
+        'base_currency': 'USD', 'enable_live_rates': False,
+    }}}}))
+    validate_view(partial_conv)
+    assert len(partial_conv.results) == 1 and partial_conv.results[0].title == '$10'
     print('All calculator plugin tests passed!')
 
 

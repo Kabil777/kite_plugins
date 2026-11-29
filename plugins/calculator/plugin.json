@@ -1,7 +1,7 @@
 {
   "id": "calculator",
   "name": "Calculator",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Raycast-style natural-language math, percentages, live currencies, units, time zones, and colors.",
   "author": "Kabil777",
   "icon": "accessories-calculator",
