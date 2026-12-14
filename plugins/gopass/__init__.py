@@ -109,17 +109,17 @@ def _setup_form(host, store_path='', gpg_key='', git_mode='', remote_val=None, m
     ]
 
     err_msg = message
-    if not ready:
-        keys = list_gpg_keys(host.cancelled)
-        children.append(Node('label', 'gpg-label', {'text': 'GPG key'}))
-        if keys:
-            options = tuple(f'{uid} [{kid}]' for kid, uid in keys)
-            selected = next((opt for opt in options if opt.endswith(f'[{gpg_key}]')), options[0]) if gpg_key else options[0]
-            children.append(Node('select', 'gpg_key', {'options': options, 'value': selected}))
-        else:
-            children.append(Node('text_input', 'gpg_key', {'text': gpg_key, 'placeholder': 'GPG key ID or email'}))
-            if not err_msg:
-                err_msg = 'No GPG secret key detected. Create one with `gpg --full-generate-key` or attach an existing store path.'
+    keys = list_gpg_keys(host.cancelled)
+    gpg_label = 'GPG key (used when creating a new store)' if ready else 'GPG key'
+    children.append(Node('label', 'gpg-label', {'text': gpg_label}))
+    if keys:
+        options = tuple(f'{uid} [{kid}]' for kid, uid in keys)
+        selected = next((opt for opt in options if opt.endswith(f'[{gpg_key}]')), options[0]) if gpg_key else options[0]
+        children.append(Node('select', 'gpg_key', {'options': options, 'value': selected}))
+    else:
+        children.append(Node('text_input', 'gpg_key', {'text': gpg_key, 'placeholder': 'GPG key ID or email'}))
+        if not ready and not err_msg:
+            err_msg = 'No GPG secret key detected. Create one with `gpg --full-generate-key` or attach an existing store path.'
 
     children.extend([
         Node('label', 'git-label', {'text': 'Git sync'}),
@@ -137,7 +137,7 @@ def _setup_form(host, store_path='', gpg_key='', git_mode='', remote_val=None, m
         'title': 'Setup Gopass Store & Git Sync',
         'description': desc,
         'error': err_msg,
-        'submit_text': 'Save & Setup',
+        'submit_text': 'Apply Setup',
     }, children=tuple(children), events={'submit': {}})
     return View(
         title='Passwords',

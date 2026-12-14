@@ -127,6 +127,64 @@ def main():
         assert toast.tone == 'error'
         assert 'Alt+S' in toast.message
 
+    # Setup form keeps gpg_key available even when an existing store is initialized,
+    # so switching store_path to a new location can still initialize it.
+    with patch.object(plugin, 'is_store_initialized', return_value=True), \
+         patch.object(plugin, 'current_store_path', return_value='/tmp/existing-store'), \
+         patch.object(plugin, 'remote_url', return_value=''), \
+         patch.object(plugin, 'is_git_repo', return_value=True), \
+         patch.object(plugin, 'list_gpg_keys', return_value=[('AABBCCDD11223344', 'Test <t@example.com>')]):
+        ready_setup = plugin.handle_event(Event('setup', 'activate', {}), host)
+        validate_view(ready_setup)
+        ready_ids = {c.id for c in ready_setup.nodes[0].children}
+        assert {'store_path', 'gpg_key', 'git_sync', 'remote_url'} <= ready_ids
+
+    # list_gpg_keys skips revoked/expired keys and falls back to fpr when sec[4] is empty.
+    colon_sample = (
+        'sec:r:4096:1:DEAD0000DEAD0000:1700000000::::::scESC:\n'
+        'uid:r::::1700000000::0000::Revoked <rev@example.com>:\n'
+        'sec:u:255:22::1700000001::::::scESC:\n'
+        'fpr:::::::::0123456789ABCDEF0123456789ABCDEF01234567:\n'
+        'uid:u::::1700000001::0000::Active <act@example.com>:\n'
+        'ssb:u:255:18:SUBKEY0000000001:1700000001::::::e:\n'
+        'fpr:::::::::FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:\n'
+    )
+    with patch.object(backend.shutil, 'which', return_value='/usr/bin/gpg'), \
+         patch.object(backend, '_run_cmd', return_value=(colon_sample, '', 0)):
+        parsed_keys = backend.list_gpg_keys()
+        assert parsed_keys == [('0123456789ABCDEF0123456789ABCDEF01234567', 'Active <act@example.com>')]
+
+    # setup_store accepts space-grouped fingerprints and Name <email> UIDs, rejecting invalid flags.
+    with tempfile.TemporaryDirectory() as tmp:
+        new_store = str(Path(tmp) / 'spaced-fp-store')
+        init_calls = []
+        with patch.object(backend, 'is_store_initialized', return_value=True), \
+             patch.object(backend, 'current_store_path', return_value='/tmp/old-store'), \
+             patch.object(backend, 'list_gpg_keys', return_value=[('AABBCCDD11223344', 'Test <t@example.com>')]), \
+             patch.object(backend, '_run', side_effect=lambda *args, **kwargs: init_calls.append(args) or ''):
+            backend.setup_store(
+                store='',
+                store_path=new_store,
+                gpg_key='AABB CCDD 1122 3344',
+                init_git=False,
+            )
+            assert init_calls and init_calls[-1][-1] == 'AABBCCDD11223344'
+
+            uid_store = str(Path(tmp) / 'uid-store')
+            backend.setup_store(
+                store='',
+                store_path=uid_store,
+                gpg_key='Test User <test@example.com>',
+                init_git=False,
+            )
+            assert init_calls[-1][-1] == 'Test User <test@example.com>'
+
+            try:
+                backend.setup_store(store='', store_path=uid_store, gpg_key='--bad-flag', init_git=False)
+                raise AssertionError('Expected ValueError for leading dash gpg_key')
+            except ValueError:
+                pass
+
     print('All gopass plugin checks passed; no real credentials accessed')
 
 

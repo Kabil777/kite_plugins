@@ -259,18 +259,44 @@ def list_gpg_keys(cancelled=lambda: False):
         return []
     keys = []
     cur_id = ''
+    skip_key = False
+    in_sec = False
     for raw in out.splitlines():
         parts = raw.split(':')
-        if parts[0] == 'sec' and len(parts) > 4:
-            cur_id = parts[4]
-        elif parts[0] == 'uid' and cur_id and len(parts) > 9:
+        rec = parts[0]
+        if rec == 'sec':
+            if cur_id and not skip_key:
+                keys.append((cur_id, cur_id))
+            validity = parts[1] if len(parts) > 1 else ''
+            skip_key = validity in ('r', 'e', 'd')
+            in_sec = not skip_key
+            cur_id = (parts[4].strip() if len(parts) > 4 else '') if in_sec else ''
+        elif rec == 'ssb':
+            in_sec = False
+        elif rec == 'fpr' and in_sec and not skip_key and not cur_id and len(parts) > 9:
+            cur_id = parts[9].strip()
+        elif rec == 'uid' and cur_id and not skip_key and len(parts) > 9:
+            validity = parts[1] if len(parts) > 1 else ''
+            if validity in ('r', 'e', 'd'):
+                continue
             uid = parts[9].strip()
             if uid:
                 keys.append((cur_id, uid))
                 cur_id = ''
-    if cur_id:
+    if cur_id and not skip_key:
         keys.append((cur_id, cur_id))
     return keys
+
+
+def _normalize_gpg_key_input(raw_key):
+    val = (raw_key or '').strip()
+    if not val or any(ord(ch) < 32 or ord(ch) == 127 for ch in val) or val.startswith('-'):
+        raise ValueError('Select or provide a valid GPG key ID to initialize the password store.')
+    compact = re.sub(r'\s+', '', val)
+    hex_body = compact[2:] if compact.lower().startswith('0x') else compact
+    if 8 <= len(hex_body) <= 64 and all(ch in '0123456789abcdefABCDEF' for ch in hex_body):
+        return compact
+    return val
 
 
 def _parse_uid_identity(uid):
@@ -323,8 +349,12 @@ def setup_store(store='', store_path='', gpg_key='', init_git=True, remote_url_v
     clean_remote = _validate_remote_url(remote_url_val) if remote_url_val.strip() else ''
     want_git = bool(init_git or clean_remote)
 
+    raw_key = (gpg_key or '').strip()
     keys = list_gpg_keys(cancelled)
-    uid_for_key = next((uid for kid, uid in keys if kid == gpg_key), '')
+    uid_for_key = next(
+        (uid for kid, uid in keys if kid.casefold() == raw_key.casefold() or uid.casefold() == raw_key.casefold()),
+        '',
+    )
 
     already_init = is_store_initialized(store, cancelled)
     existing_dir = current_store_path(store, cancelled)
@@ -339,13 +369,17 @@ def setup_store(store='', store_path='', gpg_key='', init_git=True, remote_url_v
             else:
                 _run('config', 'mounts.path', target_dir, timeout=15, cancelled=cancelled)
         else:
-            if not gpg_key or any(ch.isspace() or ord(ch) < 32 for ch in gpg_key) or gpg_key.startswith('-'):
-                raise ValueError('Select or provide a valid GPG key ID to initialize the password store.')
+            clean_key = _normalize_gpg_key_input(raw_key)
+            if not uid_for_key:
+                uid_for_key = next(
+                    (uid for kid, uid in keys if kid.casefold() == clean_key.casefold() or uid.casefold() == clean_key.casefold()),
+                    '',
+                )
             os.makedirs(target_dir, mode=0o700, exist_ok=True)
             args = ['--yes', 'init', '--crypto', 'gpgcli', '--storage', 'gitfs' if want_git else 'fs', '--path', target_dir]
             if store:
                 args.extend(['--store', store])
-            args.append(gpg_key)
+            args.append(clean_key)
             _run(*args, timeout=120, cancelled=cancelled)
 
     actual_dir = current_store_path(store, cancelled) or target_dir
